@@ -3,17 +3,25 @@
 ## @file test_converterSprayGliders.py
 #
 # Tests for ConverterSprayGliders.prepare_data on a synthetic file with an
-# all-NaT chunk, and for the tmp_path cleanup in scripts/spray2parquet.py.
+# all-NaT chunk and on a file with UTF-8 bytes in an ASCII attribute, for
+# read_to_df on the old and the product 4.0 layouts, and for the tmp_path
+# cleanup in scripts/spray2parquet.py.
 #
 ##########################################################################
 import threading
 from unittest.mock import MagicMock, patch
 
+import dask
+import h5py
 import numpy as np
+import pandas as pd
 import pytest
 import xarray as xr
 
-from crocolaketools.converter.converterSprayGliders import ConverterSprayGliders
+from crocolaketools.converter.converterSprayGliders import (
+    ConverterSprayGliders,
+    repair_str_attrs,
+)
 import scripts.spray2parquet as s2p
 ##########################################################################
 
@@ -110,6 +118,152 @@ class TestPrepareDataAllNaT:
                     for v in ("time", "time_uv"):
                         assert np.issubdtype(got[v].dtype, np.datetime64)
                         assert got[v].encoding["units"] == TIME_ATTRS["units"]
+
+
+##########################################################################
+
+
+REFERENCES = "Circulation\u2014autonomous"
+
+
+def write_utf8_in_ascii_attr(path):
+    """Write the synthetic file and set its global attribute 'references'
+    as a fixed-length ASCII HDF5 string holding UTF-8 bytes, as in NASCar.nc."""
+    write_synthetic_spray(path)
+    raw = REFERENCES.encode("utf-8")
+    with h5py.File(path, "a") as f:
+        f.attrs.create(
+            "references", np.bytes_(raw), dtype=h5py.string_dtype("ascii", len(raw))
+        )
+
+
+class TestUtf8InAsciiAttr:
+
+    def test_h5netcdf_reads_surrogates(self, spray_dirs):
+        """Precondition: without the repair the attribute has surrogates."""
+        input_dir, _ = spray_dirs
+        write_utf8_in_ascii_attr(input_dir / "Synth.nc")
+        with xr.open_dataset(input_dir / "Synth.nc", engine="h5netcdf") as ds:
+            assert ds.attrs["references"] == "Circulation\udce2\udc80\udc94autonomous"
+
+    def test_prepare_data_repairs_attribute(self, spray_dirs):
+        input_dir, tmp_dir = spray_dirs
+        write_utf8_in_ascii_attr(input_dir / "Synth.nc")
+        converter = make_converter(input_dir, tmp_dir)
+
+        converter.prepare_data(
+            flist=["Synth.nc"], lock=threading.Lock(), chunk_profile=CHUNK_PROFILE
+        )
+
+        for j in range(3):
+            with xr.open_dataset(tmp_dir / f"Synth_chunk_{j}.nc", engine="h5netcdf") as got:
+                assert got.attrs["references"] == REFERENCES
+                assert got.attrs["title"] == "synthetic Spray"
+
+    def test_repair_str_attrs(self):
+        ds = xr.Dataset(
+            {"t": ("x", [1.0], {"comment": "bad \udcff", "units": "degC", "n": 1})},
+            attrs={"references": "Circulation\udce2\udc80\udc94autonomous", "title": "ok"},
+        )
+        assert repair_str_attrs(ds) == [(None, "references"), ("t", "comment")]
+        assert ds.attrs == {"references": REFERENCES, "title": "ok"}
+        assert ds["t"].attrs == {"comment": "bad \ufffd", "units": "degC", "n": 1}
+
+
+##########################################################################
+
+MISSION_NAMES = ["m0", "m1"]
+MISSION_OF_PROFILE = [0, 0, 0, 1, 1, 1]
+
+
+def write_synthetic_spray_v4(path):
+    """Write a small Spray file in the product 4.0 layout (FLEAT.nc, OKMC.nc
+    on the server since 2026-11-04), with the same data as
+    write_synthetic_spray."""
+    with xr.open_dataset(path.parent / "Old.nc") as old:
+        old = old.load()
+    ds = xr.Dataset(
+        data_vars={
+            "temp": (("profile", "depth"), old["temp"].values.T),
+            "sal": (("profile", "depth"), old["sal"].values.T),
+            "mission_name": ("trajectory_num", np.array(MISSION_NAMES, dtype="<U8")),
+            "mission_name_profile": (
+                "profile",
+                np.array([MISSION_NAMES[i] for i in MISSION_OF_PROFILE], dtype=object),
+            ),
+            "trajectory_num_profile": ("profile", np.array(MISSION_OF_PROFILE, dtype="int32")),
+        },
+        coords={
+            "depth": ("depth", old["depth"].values),
+            "profile": ("profile", old["profile"].values),
+            "latitude": ("profile", old["lat"].values),
+            "longitude": ("profile", old["lon"].values),
+            "time": ("profile", old["time"].values, old["time"].attrs),
+            "time_uv": ("profile", old["time_uv"].values, old["time_uv"].attrs),
+        },
+        attrs=old.attrs,
+    )
+    encoding = {v: {"_FillValue": np.nan} for v in ("latitude", "longitude", "temp", "sal")}
+    for v in ("time", "time_uv"):
+        encoding[v] = {"units": TIME_ATTRS["units"], "calendar": TIME_ATTRS["calendar"]}
+    ds.to_netcdf(path, engine="netcdf4", encoding=encoding)
+
+
+@pytest.fixture
+def layout_dirs(tmp_path):
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    write_synthetic_spray(input_dir / "Old.nc")
+    write_synthetic_spray_v4(input_dir / "New.nc")
+    return input_dir, tmp_path / "tmp_spray"
+
+
+def read_and_process(converter, fname):
+    lock = threading.Lock()
+    with dask.config.set(scheduler="synchronous"):
+        df, invars = converter.read_to_df(fname, lock).compute()
+        out = converter.process_df(df, invars).compute()
+    return df, invars, out
+
+
+class TestReadLayouts:
+
+    @pytest.fixture
+    def results(self, layout_dirs):
+        input_dir, tmp_dir = layout_dirs
+        converter = make_converter(input_dir, tmp_dir)
+        converter.prepare_data(
+            flist=["Old.nc", "New.nc"], lock=threading.Lock(), chunk_profile=N_PROFILE
+        )
+        return {
+            name: read_and_process(converter, f"{name}_chunk_0.nc")
+            for name in ("Old", "New")
+        }
+
+    @pytest.mark.parametrize("name", ["Old", "New"])
+    def test_read_to_df(self, results, name):
+        df, invars, _ = results[name]
+        assert {"lat", "lon", "mission"} <= set(invars)
+        assert "mission_name" not in invars
+        missions = df["mission"].groupby(level="profile").first()
+        assert missions.tolist() == [MISSION_NAMES[i] for i in MISSION_OF_PROFILE]
+        assert all(isinstance(m, str) for m in df["mission"])
+
+    def test_same_invars(self, results):
+        assert sorted(results["Old"][1]) == sorted(results["New"][1])
+
+    def test_process_df_same_output(self, results):
+        old = results["Old"][2]
+        new = results["New"][2]
+        assert {"LATITUDE", "LONGITUDE", "PLATFORM_NUMBER"} <= set(new.columns)
+        key = ["CYCLE_NUMBER", "DEPTH"]
+        pd.testing.assert_frame_equal(
+            old.sort_values(key).reset_index(drop=True),
+            new.sort_values(key).reset_index(drop=True),
+        )
+        expected = [MISSION_NAMES[i] for i in MISSION_OF_PROFILE]
+        got = new.groupby("CYCLE_NUMBER")["PLATFORM_NUMBER"].first()
+        assert got.tolist() == expected
 
 
 ##########################################################################
