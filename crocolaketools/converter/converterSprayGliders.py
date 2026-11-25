@@ -27,6 +27,32 @@ from crocolaketools.converter.converter import Converter
 #: Profiles per netCDF chunk when datasets.yaml does not say.
 DEFAULT_CHUNK_PROFILE = 5000
 
+
+def repair_str_attrs(ds):
+    """Replace lone surrogates in the str attributes of ds, in place.
+
+    h5netcdf reads UTF-8 bytes stored in an ASCII-typed HDF5 string as lone
+    surrogates (e.g. an em dash becomes \\udce2\\udc80\\udc94), which the netCDF4
+    writer refuses. Re-encoding with surrogateescape restores the original
+    bytes; bytes that are not valid UTF-8 become U+FFFD. Valid strings are
+    unchanged.
+
+    Returns the list of repaired attributes as (variable, attribute) pairs;
+    variable is None for global attributes.
+    """
+    repaired = []
+    targets = [(None, ds.attrs)] + [(name, ds[name].attrs) for name in ds.variables]
+    for var_name, attrs in targets:
+        for key, value in attrs.items():
+            if not isinstance(value, str):
+                continue
+            fixed = value.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+            if fixed != value:
+                attrs[key] = fixed
+                repaired.append((var_name, key))
+    return repaired
+
+
 class ConverterSprayGliders(Converter):
 
     """class ConverterSprayGliders: methods to generate parquet schemas for
@@ -124,6 +150,10 @@ class ConverterSprayGliders(Converter):
             engine="h5netcdf",
             decode_times=False,
         )
+
+        for var_name, key in repair_str_attrs(ds):
+            where = "global" if var_name is None else var_name
+            print(f"Repaired non-UTF-8 attribute {where}:{key} in {filename}")
 
         tmp_path = self.tmp_path
 
