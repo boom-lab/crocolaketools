@@ -285,12 +285,25 @@ class ConverterSprayGliders(Converter):
 
         try:
             with xr.open_dataset(input_fname,cache=True,chunks=None,engine="h5netcdf") as ds:
+                # product 4.0 files use latitude/longitude
+                ds = ds.rename_vars({
+                    k: v for k, v in {"latitude": "lat", "longitude": "lon"}.items()
+                    if k in ds.variables
+                })
+                if "mission" in ds.variables:
+                    # 'mission' holds indices into 'mission_name'
+                    ds["mission"] = ds["mission_name"].isel(trajectory=ds["mission"])
+                elif "mission_name_profile" in ds.variables:
+                    # product 4.0 files store the mission name of each profile
+                    ds["mission"] = ds["mission_name_profile"]
+                else:
+                    raise KeyError("Neither 'mission' nor 'mission_name_profile' found.")
+                # old files store mission names as bytes, new files as str
+                if ds["mission"].dtype.kind == "S":
+                    ds["mission"] = ds["mission"].str.decode("utf-8")
+                ds = ds.drop_vars(["mission_name"], errors="ignore")
                 ds_vars = list(ds.data_vars) + list(ds.coords)
                 invars = list(set(db_params.params["SprayGliders"]) & set(ds_vars))
-                # replacing 'mission' 0-10 indices with corresponding 'mission_name' entries
-                ds["mission"] = ds["mission_name"].isel(trajectory=ds["mission"])
-                ds = ds.drop_vars(["mission_name"])
-                invars.remove("mission_name")
                 df = ds[invars].to_dataframe()
                 df["date_update"] = pd.to_datetime(
                     ds.attrs["date_created"]
