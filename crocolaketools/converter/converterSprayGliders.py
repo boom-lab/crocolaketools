@@ -305,9 +305,8 @@ class ConverterSprayGliders(Converter):
                 ds_vars = list(ds.data_vars) + list(ds.coords)
                 invars = list(set(db_params.params["SprayGliders"]) & set(ds_vars))
                 df = ds[invars].to_dataframe()
-                df["date_update"] = pd.to_datetime(
-                    ds.attrs["date_created"]
-                )
+                df["date_update"] = pd.to_datetime(ds.attrs["date_created"]).tz_localize(None)
+                invars.append("date_update")
 
         except Exception as e:
             print(f"Error reading file {input_fname}: {e}")

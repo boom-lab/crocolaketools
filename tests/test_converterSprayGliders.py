@@ -4,7 +4,8 @@
 #
 # Tests for ConverterSprayGliders.prepare_data on a synthetic file with an
 # all-NaT chunk and on a file with UTF-8 bytes in an ASCII attribute, for
-# read_to_df on the old and the product 4.0 layouts, and for the tmp_path
+# read_to_df on the old and the product 4.0 layouts, for DATE_UPDATE, and
+# for the tmp_path
 # cleanup in scripts/spray2parquet.py.
 #
 ##########################################################################
@@ -15,6 +16,7 @@ import dask
 import h5py
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 import pytest
 import xarray as xr
 
@@ -30,6 +32,8 @@ TIME_ATTRS = {
     "standard_name": "time",
     "units": "seconds since 1970-01-01T00:00:00Z",
 }
+#: global attribute date_created of the synthetic files; DATE_UPDATE
+DATE_CREATED = "2026-11-04T18:18:45Z"
 N_PROFILE = 6
 CHUNK_PROFILE = 2
 # profiles 2 and 3 form chunk 1 and have no time
@@ -61,7 +65,7 @@ def write_synthetic_spray(path):
             "time": ("profile", time, TIME_ATTRS),
             "time_uv": ("profile", time_uv, TIME_ATTRS),
         },
-        attrs={"title": "synthetic Spray", "date_created": "2026-01-01T00:00:00Z"},
+        attrs={"title": "synthetic Spray", "date_created": DATE_CREATED},
     )
     encoding = {v: {"_FillValue": np.nan} for v in ("time", "time_uv", "lat", "lon", "temp", "sal")}
     ds.to_netcdf(path, engine="netcdf4", encoding=encoding)
@@ -264,6 +268,15 @@ class TestReadLayouts:
         expected = [MISSION_NAMES[i] for i in MISSION_OF_PROFILE]
         got = new.groupby("CYCLE_NUMBER")["PLATFORM_NUMBER"].first()
         assert got.tolist() == expected
+
+    @pytest.mark.parametrize("name", ["Old", "New"])
+    def test_date_update_is_date_created(self, results, name):
+        out = results[name][2]
+        assert len(out) > 0
+        assert out["DATE_UPDATE"].dtype == pd.ArrowDtype(pa.timestamp("ns"))
+        # NA == ts is NA, which .all() skips: check for nulls first
+        assert out["DATE_UPDATE"].notna().all()
+        assert (out["DATE_UPDATE"] == pd.Timestamp("2026-11-04T18:18:45")).all()
 
 
 ##########################################################################
