@@ -20,7 +20,7 @@
     },
     "DATE_UPDATE": {
       "dtype": "timestamp[ns][pyarrow]",
-      "n_null": 84
+      "n_null": 0
     },
     "DB_NAME": {
       "dtype": "string",
