@@ -40,7 +40,7 @@ CHUNK_PROFILE = 2
 NAT_PROFILES = [2, 3]
 
 
-def write_synthetic_spray(path):
+def write_synthetic_spray(path, date_created=DATE_CREATED):
     """Write a small Spray-like Level-3 file. With chunk_profile=2, chunk 1
     (profiles 2-3) has time and time_uv all missing."""
     t0 = 1.6e9
@@ -65,7 +65,7 @@ def write_synthetic_spray(path):
             "time": ("profile", time, TIME_ATTRS),
             "time_uv": ("profile", time_uv, TIME_ATTRS),
         },
-        attrs={"title": "synthetic Spray", "date_created": DATE_CREATED},
+        attrs={"title": "synthetic Spray", "date_created": date_created},
     )
     encoding = {v: {"_FillValue": np.nan} for v in ("time", "time_uv", "lat", "lon", "temp", "sal")}
     ds.to_netcdf(path, engine="netcdf4", encoding=encoding)
@@ -275,6 +275,24 @@ class TestReadLayouts:
         assert len(out) > 0
         assert out["DATE_UPDATE"].dtype == pd.ArrowDtype(pa.timestamp("ns"))
         # NA == ts is NA, which .all() skips: check for nulls first
+        assert out["DATE_UPDATE"].notna().all()
+        assert (out["DATE_UPDATE"] == pd.Timestamp("2026-11-04T18:18:45")).all()
+
+
+class TestDateUpdateOffset:
+
+    def test_offset_converted_to_utc(self, tmp_path):
+        # date_created with a UTC offset: DATE_UPDATE is the UTC time, not
+        # the local time with the offset dropped
+        input_dir = tmp_path / "input"
+        input_dir.mkdir()
+        write_synthetic_spray(input_dir / "Offset.nc", date_created="2026-11-04T10:18:45-08:00")
+        converter = make_converter(input_dir, tmp_path / "tmp_spray")
+        converter.prepare_data(
+            flist=["Offset.nc"], lock=threading.Lock(), chunk_profile=N_PROFILE
+        )
+        _, _, out = read_and_process(converter, "Offset_chunk_0.nc")
+        assert len(out) > 0
         assert out["DATE_UPDATE"].notna().all()
         assert (out["DATE_UPDATE"] == pd.Timestamp("2026-11-04T18:18:45")).all()
 
