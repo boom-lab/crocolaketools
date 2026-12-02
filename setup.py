@@ -9,7 +9,7 @@ def parse_requirements(filename):
 
 setup(
     name='crocolaketools',
-    version='1.1.4',
+    version='1.1.5',
     description='Package to generate and load CrocoLake',
     license="GNU GPLv3",
     long_description=long_description,

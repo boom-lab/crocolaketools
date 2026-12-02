@@ -27,6 +27,32 @@ from crocolaketools.converter.converter import Converter
 #: Profiles per netCDF chunk when datasets.yaml does not say.
 DEFAULT_CHUNK_PROFILE = 5000
 
+
+def repair_str_attrs(ds):
+    """Replace lone surrogates in the str attributes of ds, in place.
+
+    h5netcdf reads UTF-8 bytes stored in an ASCII-typed HDF5 string as lone
+    surrogates (e.g. an em dash becomes \\udce2\\udc80\\udc94), which the netCDF4
+    writer refuses. Re-encoding with surrogateescape restores the original
+    bytes; bytes that are not valid UTF-8 become U+FFFD. Valid strings are
+    unchanged.
+
+    Returns the list of repaired attributes as (variable, attribute) pairs;
+    variable is None for global attributes.
+    """
+    repaired = []
+    targets = [(None, ds.attrs)] + [(name, ds[name].attrs) for name in ds.variables]
+    for var_name, attrs in targets:
+        for key, value in attrs.items():
+            if not isinstance(value, str):
+                continue
+            fixed = value.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+            if fixed != value:
+                attrs[key] = fixed
+                repaired.append((var_name, key))
+    return repaired
+
+
 class ConverterSprayGliders(Converter):
 
     """class ConverterSprayGliders: methods to generate parquet schemas for
@@ -124,6 +150,10 @@ class ConverterSprayGliders(Converter):
             engine="h5netcdf",
             decode_times=False,
         )
+
+        for var_name, key in repair_str_attrs(ds):
+            where = "global" if var_name is None else var_name
+            print(f"Repaired non-UTF-8 attribute {where}:{key} in {filename}")
 
         tmp_path = self.tmp_path
 
@@ -255,16 +285,28 @@ class ConverterSprayGliders(Converter):
 
         try:
             with xr.open_dataset(input_fname,cache=True,chunks=None,engine="h5netcdf") as ds:
+                # product 4.0 files use latitude/longitude
+                ds = ds.rename_vars({
+                    k: v for k, v in {"latitude": "lat", "longitude": "lon"}.items()
+                    if k in ds.variables
+                })
+                if "mission" in ds.variables:
+                    # 'mission' holds indices into 'mission_name'
+                    ds["mission"] = ds["mission_name"].isel(trajectory=ds["mission"])
+                elif "mission_name_profile" in ds.variables:
+                    # product 4.0 files store the mission name of each profile
+                    ds["mission"] = ds["mission_name_profile"]
+                else:
+                    raise KeyError("Neither 'mission' nor 'mission_name_profile' found.")
+                # old files store mission names as bytes, new files as str
+                if ds["mission"].dtype.kind == "S":
+                    ds["mission"] = ds["mission"].str.decode("utf-8")
+                ds = ds.drop_vars(["mission_name"], errors="ignore")
                 ds_vars = list(ds.data_vars) + list(ds.coords)
                 invars = list(set(db_params.params["SprayGliders"]) & set(ds_vars))
-                # replacing 'mission' 0-10 indices with corresponding 'mission_name' entries
-                ds["mission"] = ds["mission_name"].isel(trajectory=ds["mission"])
-                ds = ds.drop_vars(["mission_name"])
-                invars.remove("mission_name")
                 df = ds[invars].to_dataframe()
-                df["date_update"] = pd.to_datetime(
-                    ds.attrs["date_created"]
-                )
+                df["date_update"] = pd.to_datetime(ds.attrs["date_created"], utc=True).tz_localize(None)
+                invars.append("date_update")
 
         except Exception as e:
             print(f"Error reading file {input_fname}: {e}")
