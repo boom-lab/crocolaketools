@@ -21,25 +21,27 @@ CrocoLakeTools is a Python package designed to generate CrocoLake, a database of
 
 ## How to Contribute
 
+Note that in December 2026 we moved to [GitHub workflow](https://docs.github.com/en/get-started/using-github/github-flow) (from git workflow). In other words, please open PRs to merge into `main` (`develop` is retired)
+
 To contribute to CrocoLakeTools, please follow these steps:
 
-1. **Fork the Repository**: Fork the [CrocoLakeTools repository](https://github.com/boom-lab/crocolaketools-public.git) to your own GitHub account.
-2. **Create a Branch**: Create a new branch for your feature. The recommended workflow is the [git workflow](https://nvie.com/posts/a-successful-git-branching-model/), so you'll probably want to branch off of `develop`.
+1. **Fork the Repository**: Fork the [CrocoLakeTools repository](https://github.com/boom-lab/crocolaketools.git) to your own GitHub account.
+2. **Create a Branch**: Create a new branch for your feature. You'll generally want to branch off of `main`.
 3. **Make Changes**: Make your changes in the new branch.
 4. **Commit Changes**: Commit your changes with clear and descriptive commit messages.
 5. **Push to Fork**: Push your changes to your forked repository.
-6. **Open a Pull Request**: Open a pull request (PR) to merge your changes into the `develop` branch of the original repository.
+6. **Open a Pull Request**: Open a pull request (PR) to merge your changes into the `main` branch of the original repository.
 
 ## Submitting Issues
 
-If you encounter any issues or have feature requests, please submit them through the [GitHub Issues page](https://github.com/boom-lab/crocolaketools-public/issues). Provide as much detail as possible to help us understand and address the issue.
+If you encounter any issues or have feature requests, please submit them through the [GitHub Issues page](https://github.com/boom-lab/crocolaketools/issues). Provide as much detail as possible to help us understand and address the issue.
 
 ## Submitting Pull Requests
 
 When submitting a pull request, please ensure the following:
 
 - Your PR is submitted from a forked repository.
-- Your PR targets the `develop` branch.
+- Your PR targets the `main` branch.
 - Your PR has been assigned for review to a member of the CrocoLake team (currently @enrico-mi).
 
 ## Coding Standards
@@ -69,9 +71,3 @@ Set up the environment as described in the README's [Installation](README.md#ins
 ## Communication
 
 For any questions or discussions, please use the [GitHub Discussions page](https://github.com/boom-lab/crocolaketools/discussions) or the issue tracker.
-
-## Databases of Interest
-
-(work in progress: this section will be populated with a list of databases and links.)
-
-Thank you for contributing to CrocoLakeTools!
