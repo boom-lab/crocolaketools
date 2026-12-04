@@ -19,14 +19,12 @@ import zipfile
 ##########################################################################
 # Dictionary of URLs
 urls = {}
-urls["0002_PHY_CROCOLAKE-QC-DEV"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/EYd-6370NqtNskScY-6hytIByrMA5LEIUVONBgzop9IVog?e=MfHCX4&download=1"
-urls["0002_BGC_CROCOLAKE-QC-DEV"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/EbjTk9CJgCZJlkvPmwI38NsBQQvUL6MXkTLBAPV5jZutVg?e=ALIZvI&download=1"
-urls["0006_PHY_CROCOLAKE-QC-MERGED-DEV"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/ETVsmC-RKnlIpH_cWf1fSHcBCfeAPGT9QOCv7Qxxrbt4Mg?e=3ihaW7&download=1"
-urls["0006_BGC_CROCOLAKE-QC-MERGED-DEV"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/EYu01zZNqjJLi9ep8eM3SNwBAG98weAgQWqlmNbYeuncRg?e=ie04C4&download=1"
-urls["1002_PHY_ARGO-QC-DEV"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/Ebme_Sr3np9CtEpcTZAnLPUBGY1rI9WvabYRtv9IAeFprg?e=Pb81Cd&download=1"
-urls["1002_BGC_ARGO-QC-DEV"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/EYs1amvXcH9Ml_qTXzdQNNYBYWPMonx8mcA6Hd2sXqNItw?e=FNEiaq&download=1"
-urls["1010_PHY_ARGO-CLOUD-DEV"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/EdC3MXJfZQ5Ku1uMBpoizpUBFHzED10M9PmY9qte7lpIqw?e=wcfl1q&download=1"
-urls["1010_BGC_ARGO-CLOUD-DEV"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/EYs1amvXcH9Ml_qTXzdQNNYBYWPMonx8mcA6Hd2sXqNItw?e=6gvkbu&download=1"
+urls["0007_PHY_CROCOLAKE-QC-MERGED"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/IQDq9IvhvTxhRKkBRJXePgv7Aa4_HFGUxoIFiyE17wy3pzA?e=RaEVc7&download=1"
+urls["0007_BGC_CROCOLAKE-QC-MERGED"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/IQC2iSTeq9BBS64act2e6XmFAVq97kMYNDEs1QQWZ5yYEHo?e=MngvtE&download=1"
+urls["1003_PHY_ARGO-QC"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/IQBNu40Y2P5ZSZSLFzYpqmM2AWDmZlp7MwMLY0xpqjgKSO4?e=5BbdwY&download=1"
+urls["1003_BGC_ARGO-QC"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/IQA4JlZ3A4pxTozhXtYik3dAAWPfC-u3MX4VBqD1rT5wo8U?e=6LqS3T&download=1"
+urls["1011_PHY_ARGO-CLOUD"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/IQAqh2cAsU8gR7eP3yZ633asAZpPlASht_MjC1GdozhFo6k?e=XEHI3b&download=1"
+urls["1011_BGC_ARGO-CLOUD"] = "https://whoi-my.sharepoint.com/:u:/g/personal/enrico_milanese_whoi_edu/IQDCN7Ui7JcuS7991THex9r4AYI_CRF9G7HeYH0GgA79k5M?e=OVRxoU&download=1"
 
 #------------------------------------------------------------------------------#
 def get_db_codename(db_name, db_type, qc):
@@ -35,23 +33,23 @@ def get_db_codename(db_name, db_type, qc):
         if not qc:
             raise ValueError("CrocoLake database available only with QC.")
         if db_type=="PHY":
-            return "0002_PHY_CROCOLAKE-QC-DEV"
+            return "0007_PHY_CROCOLAKE-QC-MERGED"
         elif db_type=="BGC":
-            return "0002_BGC_CROCOLAKE-QC-DEV"
+            return "0007_BGC_CROCOLAKE-QC-MERGED"
         else:
             raise ValueError("Invalid database type. Must be 'PHY' or 'BGC'.")
 
     elif db_name=="ARGO":
         if db_type=="PHY":
             if qc:
-                return "1002_PHY_ARGO-QC-DEV"
+                return "1003_PHY_ARGO-QC"
             else:
-                return "1010_PHY_ARGO-CLOUD-DEV"
+                return "1011_PHY_ARGO-CLOUD"
         elif db_type=="BGC":
             if qc:
-                return "1002_BGC_ARGO-QC-DEV"
+                return "1003_BGC_ARGO-QC"
             else:
-                return "1010_BGC_ARGO-CLOUD-DEV"
+                return "1011_BGC_ARGO-CLOUD"
         else:
             raise ValueError("Invalid database type. Must be 'PHY' or 'BGC'.")
 
@@ -100,16 +98,10 @@ def main():
     parser = argparse.ArgumentParser(description='Script to download CrocoLake and Argo databases.')
     parser.add_argument('-d', type=str, help="Name of database to download ('CrocoLake' or 'Argo')", required=True)
     parser.add_argument('-t', type=str, help="Type of variables ('PHY' or 'BGC')", required=True)
-    parser.add_argument('--qc', help="Only best quality measurements are downloaded (default)", action=argparse.BooleanOptionalAction)
-    parser.add_argument('--noqc', help="No QC is performed", action=argparse.BooleanOptionalAction)
+    parser.add_argument('--qc', help="(For Argo data only) Only best quality measurements are downloaded; use --no-qc to download all measurements independently of their QC values", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--destination', type=str, help="Destination folder to download data to (default: ./CrocoLake)", required=False, default="./CrocoLake")
 
     args = parser.parse_args()
-
-    if not args.qc and not args.noqc:
-        args.qc = True
-    elif args.qc and args.noqc:
-        raise ValueError("Cannot specify both --qc and --noqc")
 
     destination = args.destination
 
