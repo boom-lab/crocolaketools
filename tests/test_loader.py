@@ -131,8 +131,7 @@ def crocolake_rootpath(monkeypatch):
 # variables, in an order the Loader does not guarantee). Kept so they can be
 # fixed later. See boom-lab/crocolaketools#77.
 INTEGRATION_SKIP_REASON = (
-    "Crocolakeloader integration tests that depend on a local are out of date."
-    "CrocoLake layout and compare against outdated variable lists."
+    "Crocolakeloader integration tests are out of date."
     "They need to be updated before they can run (see issue #77)."
 )
 

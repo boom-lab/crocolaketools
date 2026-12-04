@@ -1,9 +1,9 @@
 """Tests for scripts/merge_crocolake.py.
 
-crocolakeloader and a dask cluster are not available in CI, so both are
-replaced with stand-ins. The stand-in Loader concatenates db_rootpath with a
-string, as crocolakeloader/loader.py does, so a pathlib.Path reaching it
-raises the same TypeError seen in production with v1.1.1.
+The Loader and the dask Client are replaced with stand-ins so no database or
+cluster is needed. The stand-in Loader concatenates db_rootpath with a string,
+as crocolaketools/loader/loader.py does, so a pathlib.Path reaching it raises
+the same TypeError seen in production with v1.1.1.
 """
 
 import importlib.util
@@ -11,7 +11,6 @@ import logging
 import os
 import shutil
 import sys
-import types
 from pathlib import Path
 from unittest import mock
 
@@ -44,17 +43,11 @@ class _FakeLoader:
 
 @pytest.fixture
 def merge_module(monkeypatch):
-    loader_pkg = types.ModuleType("crocolakeloader")
-    loader_mod = types.ModuleType("crocolakeloader.loader")
-    loader_mod.Loader = _FakeLoader
-    loader_pkg.loader = loader_mod
-    monkeypatch.setitem(sys.modules, "crocolakeloader", loader_pkg)
-    monkeypatch.setitem(sys.modules, "crocolakeloader.loader", loader_mod)
-
     spec = importlib.util.spec_from_file_location("merge_crocolake_under_test", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
+    monkeypatch.setattr(module, "Loader", _FakeLoader)
     monkeypatch.setattr(module, "Client", mock.MagicMock())
     # basicConfig would attach a FileHandler to the root logger for the rest
     # of the session; the log path is tested through get_log_file instead

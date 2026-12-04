@@ -3,7 +3,6 @@
 CrocoLakeTools is a Python package containing modules to interface with CrocoLake -- a database of oceanographic observations that is developed and maintained in the framework of the NSF-sponsored project CROCODILE (CESM Regional Ocean and Carbon cOnfigurator with Data assimilation and Embedding).
 
 It is composed of two submodules, `downloader` and `converter`, which retrieve the most recent version of some ocean observations datasets and convert them to CrocoLake's format. It also includes the `loader` module, which loads CrocoLake's data into a dask dataframe. The loader used to be the separate [CrocoLakeLoader](https://github.com/boom-lab/crocolakeloader) package and is now part of CrocoLakeTools.
-.
 
 ### Table of Contents
 1. [Installation](#installation)
