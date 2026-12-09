@@ -1,22 +1,49 @@
 ## CrocoLakeTools
 
-CrocoLakeTools is a Python package containing modules to interface with CrocoLake -- a database of oceanographic observations that is developed and maintained in the framework of the NSF-sponsored project CROCODILE (CESM Regional Ocean and Carbon cOnfigurator with Data assimilation and Embedding).
+CrocoLakeTools is the Python package used to generate CrocoLake -- a collection of oceanographic observations. It is part of CROCODILE (CESM Regional Ocean and Carbon cOnfigurator with Data assimilation and Embedding) and is supported by the National Science Foundation under Grant No. 2311383, “Collaborative Research: Frameworks: A community platform for accelerating observationally-constrained regional oceanographic modeling”.
 
-It is composed of two submodules, `downloader` and `converter`, which retrieve the most recent version of some ocean observations datasets and convert them to CrocoLake's format. It also includes the `loader` module, which loads CrocoLake's data into a dask dataframe. The loader used to be the separate [CrocoLakeLoader](https://github.com/boom-lab/crocolakeloader) package and is now part of CrocoLakeTools.
+CrocoLakeTools is composed of three main submodules, `downloader`, `converter` and `loader`, which retrieve the most recent version of some ocean observations datasets, convert them to CrocoLake's format, and load CrocoLake's data into a common dask dataframe.
 
 ### Table of Contents
-1. [Installation](#installation)
-2. [Converting datasets and building CrocoLake](#converting-datasets-and-building-crocolake)
-3. [Loading data from CrocoLake](#loading-data-from-crocolake)
-4. [converter](#converter)
-5. [downloader](#downloader)
-6. [Available sources](#available-sources)
+1. [Quick start](#quick-start)
+2. [Installation](#installation)
+3. [Configuration](#configuration)
+4. [Converting datasets and building CrocoLake](#converting-datasets-and-building-crocolake)
+5. [Downloading CrocoLake](#downloading-crocolake)
+6. [Notes and limitations](#notes-and-limitations)
+7. [Available sources](#available-sources)
+8. [Documentation](#documentation)
+9. [Contact](#contact)
+
+### Quick start
+
+Install and check that the test suite passes:
+```
+git clone git@github.com:boom-lab/crocolaketools.git
+cd crocolaketools
+conda env create -f environment.yml
+conda activate crocolaketools
+pytest tests/
+```
+
+To convert a dataset, call its converter script pointing it to the folder with the configuration files. For example, try this with the small GLODAP sample that comes with the repository:
+
+```
+export CROCOLAKE_CONFIG_DIR=$PWD/tests/config
+glodap2parquet --config
+```
+
+The parquet output is written to `tests/fixtures/parquet/demo_GLODAP_PHY/` and `demo_GLODAP_BGC/`. `tests/config` is a ready-made configuration that points at the samples in `tests/fixtures/`. Every converter in [Converting datasets](#converting-datasets-and-building-crocolake) runs against it the same way. Instead of exporting the variable, you can pass the directory to each command with `--config-dir tests/config` (see [Configuration](#configuration)).
+
+To use CrocoLake without building it, go to [Downloading CrocoLake](#downloading-crocolake).
 
 ### Installation
 ```
 git clone git@github.com:boom-lab/crocolaketools.git
 cd crocolaketools
 ```
+
+At this time we recommend using [conda](#conda). See here for [pip](#pip).
 
 #### Conda
 
@@ -38,78 +65,57 @@ If you encounter some dependency issues, try running
 pip install . -c constraints.txt
 ```
 
-If you previously installed CrocoLakeLoader as a separate package, uninstall it first with `pip uninstall crocolakeloader`, as it is now part of this package.
+If you used an older version of crocolaketools (pre v1.2.0), you probably installed CrocoLakeLoader as a separate package: uninstall it first with `pip uninstall crocolakeloader`, as it is now part of this package.
 
-### Converting datasets and building CrocoLake
-To test that the code executes succesfully and to have an idea of how the converters work, use the small dataset committed to this repository under `tests/fixtures/`, together with the ready-made configuration in `tests/config/` that points at it -- see "Configuration is required" below.
+### Configuration
 
-A larger demo dataset can also be downloaded:
-```
-download_demo_data
-```
-which fetches into `./crocolake_demo_data/` (override with `-d`). You will need to point a config at wherever you put it.
+The converters and downloaders read their settings from a configuration directory that holds two files:
 
-Generally, you can run a converter with a command that looks like
-```
-<converter_script> --config
-```
-Where `<converter_script>` depends on the converter (e.g. `glodap2parquet`, `argo2argoqc_phy`) and the `--config` flag tells the script to read the paths and flags from the `datasets.yaml` in the directory named by `CROCOLAKE_CONFIG_DIR`.
+- `datasets.yaml`: one entry per dataset and type (e.g. `GLODAP_PHY`). The main fields are `input_path` (where the original files are) and `outdir_pq` (where the parquet output goes). All fields are described at the top of the template.
+- `dask_cluster.yaml`: the dask settings (workers, threads per worker, memory per worker) for each dataset.
 
-##### Configuration is required
-
-`crocolaketools` reads its paths from a configuration directory holding
-`datasets.yaml` (per-database paths and flags) and `dask_cluster.yaml` (dask
-settings). There is no default: the package ships `datasets.example.yaml` and
-`dask_cluster.example.yaml` as templates, not loadable configuration, so a run
-either names the directory it wants or stops with an error.
-
-Name it with `--config-dir`:
-
-```
-glodap2parquet --config --config-dir tests/config
-```
-
-or with the `CROCOLAKE_CONFIG_DIR` environment variable, which every entry
-point reads and which the SLURM layer uses:
-
-```
-export CROCOLAKE_CONFIG_DIR=$PWD/tests/config
-glodap2parquet --config
-```
-
-`--config-dir` wins when both are given. Either way, `tests/config` above is a
-ready-made configuration pointing at the test fixtures committed to this
-repository, so those two commands run the converters without any setup.
-
-To configure your own data, copy the templates and replace the `/path/to/...`
-placeholders:
-
+There is no default configuration. To write your own, copy the templates into a new directory:
 ```
 mkdir -p ~/my-crocolake-config
 cp crocolaketools/config/datasets.example.yaml ~/my-crocolake-config/datasets.yaml
-cp crocolaketools/config/dask_cluster.example.yaml  ~/my-crocolake-config/dask_cluster.yaml
-$EDITOR ~/my-crocolake-config/datasets.yaml
+cp crocolaketools/config/dask_cluster.example.yaml ~/my-crocolake-config/dask_cluster.yaml
+```
+Then, in `datasets.yaml`, replace the `/path/to/...` placeholders of the datasets you will convert. Entries you do not use can stay as they are. In `dask_cluster.yaml`, reduce the workers and memory to fit your machine. Relative paths resolve against the configuration directory.
+
+Set the directory once for the shell with `CROCOLAKE_CONFIG_DIR`, or pass it to a single command with `--config-dir`:
+```
+export CROCOLAKE_CONFIG_DIR=~/my-crocolake-config
+glodap2parquet --config
+# or
 glodap2parquet --config --config-dir ~/my-crocolake-config
 ```
+`--config` makes the script read its paths from `datasets.yaml`. Without it, the script takes the paths from its own arguments (see `<script> --help`), but it still reads `dask_cluster.yaml` from the configuration directory.
 
-The directory must contain both files; supplying one of them is rejected, so
-paths and cluster sizing always come from the same place. Relative paths inside
-`datasets.yaml` resolve against that directory, absolute paths are used as
-written, and symlinks are left alone.
+### Converting datasets and building CrocoLake
 
-Some scripts are provided in the `scripts` folder to illustrate how one can generate their own version The steps below illustrate how to run each converter.
+Every converter runs as `<converter_script> --config`, with the configuration directory given as described in [Configuration](#configuration). The scripts currently supported are:
 
-#### Argo GDAC
+- GLODAP: `glodap2parquet`
+- Spray Gliders: `spray2parquet`
+- SPOTS: `spots2parquet`
+- Oleander XBT: `oleanderXBT2parquet`
+- Argo: `argo2argoqc_phy` and `argo2argoqc_bgc`
+
+For legacy reasons, Argo is treated slightly differently, see [Argo](#argo).
+
+#### Argo
+
+##### Argo GDAC
 
 To convert the original Argo data stored as in the Argo GDAC, run:
 ```
 ./argogdac2parquet.sh
 ```
-This converter behaves differently from the others because of some legacy architecture. Note that the converter requires the original data to be stored in the same directory structure as in the Argo GDAC. `argo_dl.sh` shows how to download the data to preserve such directory structure (it should download the same data used for the demo).
+This converter behaves differently from the others because of some legacy architecture. Note that the converter requires the original data to be stored in the same directory structure as in the Argo GDAC. `argo_dl.sh` shows how to download the data to preserve such directory structure.
 
-#### Argo QC
+##### Argo QC
 
-This dataset requires a parquet copy of the original Argo data from the GDAC, in other words it requires Argo data in parquet as generated by `argogdac2parquet.sh`. The demo data already contains a converted copy. To execute the converter, run:
+This dataset requires a parquet copy of the original Argo data from the GDAC, in other words it requires Argo data in parquet as generated by `argogdac2parquet.sh`. The test data already contains a converted copy of a small sample. To execute the converter, run:
 ```
 argo2argoqc_phy --config
 ```
@@ -119,98 +125,56 @@ argo2argoqc_bgc --config
 ```
 for the physical and biogeochemical dataset, respectively.
 
-#### GLODAP and Spray Gliders
+#### Building CrocoLake
 
-For these datasets, you can run
-```
-glodap2parquet --config
-spray2parquet --config
-```
-and both physical and biogeochemical parquet versions are generated.
-
-#### SPOTS
-
-To convert the SPOTS CSV into physical and biogeochemical Parquet datasets, run:
-```
-spots2parquet --config
-```
-
-#### CrocoLake
-
-Once you have two or more dataset in the parquet version, you can build CrocoLake running:
+Once you have two or more dataset in the parquet version, run:
 ```
 merge_crocolake -d <var> --config
 ```
 where you replace `<var>` with `PHY` for the physical version, and with `BGC` for the biogeochemical version. The `datasets.yaml` identifies all the paths where the script will look for the parquet datasets. The script merges them into a unified dataset.
 
-### Loading data from CrocoLake
+### Downloading CrocoLake
 
-The `Loader` class reads the parquet databases that make up CrocoLake and returns them as one dask dataframe.
-
-##### Download CrocoLake
-
-If you don't want to build CrocoLake yourself, you can download a ready-made copy:
+You can download the most recent version of CrocoLake with:
 ```
 download_crocolake -d CrocoLake -t PHY
 ```
-Use `-t BGC` for the biogeochemical version, `-d Argo` to download only the Argo database, and `--destination` to choose where to save it (default `./CrocoLake`). Run `download_crocolake --help` for all the options.
+Use `-t BGC` for the biogeochemical version, `--destination` to choose where to save it (default `./CrocoLake`). Run `download_crocolake --help` for all the options.
 
-##### Load the data
+The same script also allows you to download only Argo data (in Parquet format) with `-d Argo`.
 
-Point `db_rootpath` at the folder that holds one subfolder per source (for example the folder of links made by `generate_crocolake_symlinks.sh`, or the folder `download_crocolake` unzips the data into):
-```python
-from crocolaketools.loader.loader import Loader
+For examples of simple analyses from CrocoLake, see:
 
-loader = Loader(
-    db_type="PHY",  # "PHY" or "BGC"
-    db_rootpath="/path/to/my/CrocoLake"
-)
-ddf = loader.get_dataframe()
-```
-`get_dataframe()` returns a dask dataframe, which behaves almost like a pandas one but does not load the data into memory until you ask for it. `ddf.compute()` gives you a pandas dataframe, but it loads everything `ddf` refers to, which is usually far more than fits in memory, so filter first.
+- [crocolake-python](https://github.com/boom-lab/crocolake-python/tree/main)
+- [crocolake-matlab](https://github.com/boom-lab/crocolake-matlab/tree/main)
+- [crocolake-julia](https://github.com/boom-lab/crocolake-julia/tree/main)
 
-##### Filter variables and sources
+### Notes and limitations
 
-Pass a list of variables and/or a list of sources to keep only those (variable names are in `crocolaketools/db_params.py`, source names in `crocolaketools/db_names.py`):
-```python
-loader = Loader(
-    selected_variables=["LATITUDE", "LONGITUDE", "PRES", "PSAL", "TEMP"],
-    db_list=["ARGO", "GLODAP"],
-    db_type="PHY",
-    db_rootpath="/path/to/my/CrocoLake"
-)
-ddf = loader.get_dataframe()
-```
+CrocoLakeTools is continuously updated. We recommend to deploy it from `main` or the most recent release. 
 
-##### Filter by values
+#### `Converter`
 
-To keep only some rows (for example a region or a time period), set filters before calling `get_dataframe()`:
-```python
-filters = [
-    ("LATITUDE", ">", 5),
-    ("LATITUDE", "<", 30),
-    ("LONGITUDE", ">", -90),
-    ("LONGITUDE", "<", -30),
-    ("TEMP", ">=", -1e30),
-    ("TEMP", "<=", +1e30),
-]
-loader.set_filters(filters)
-ddf = loader.get_dataframe()
-```
-The conditions in one list are combined with AND. To combine groups of conditions with OR, pass a list of lists (see the `filters` option of [dask's `read_parquet`](https://docs.dask.org/en/stable/generated/dask.dataframe.read_parquet.html)). Asking for a variable to be between `-1e30` and `+1e30`, as above, drops the rows where it is missing.
+The `Converter` class contains several sub-classes to convert from one source to the parquet format with CrocoLake structure. All classes inherit from the `Converter()` class and follow the same workflow, but each step can be highly specialized depending on the observations source.
 
-### `converter`
+#### `Downloader`
 
-The `converter` module contains several classes to convert from one source to the parquet format; they all inherit from the `Conveter()` class and follow the same workflow, but each step can be highly specialized depending on the observations source. For GLODAP and Spray Gliders data, it requires that the machine hosts the original sources. The examples in the `scripts` folder to show how to set up and run an existing converter.
+The `Downloader` class downloads the observations sources to convert. Its support varies across datasets, as we prioritize `Converter`s (in particular for single-file datasets like GLODAP or SPOTS).
 
-### `downloader`
+#### `Loader`
 
-The `downloader` module downloads the observations sources to convert. It currently contains tools to download Argo's GDAC only.
+The `Loader` class goal is to load each converted dataset. It is used to then merge them into CrocoLake, but if you want to explore each dataset separately you can use its tools.
 
 ### Available sources
 
-As of this release, CrocoLake includes all the [Argo](https://argo.ucsd.edu/) physical and biogeochemical data present in the GDAC, [GLODAP](https://glodap.info/)'s database, and QC-ed observations from [Spray Gliders](https://spraydata.ucsd.edu/about/spray-glider).
+CrocoLake includes [Argo](https://argo.ucsd.edu/), [GLODAP](https://glodap.info/), [Spray Gliders](https://spraydata.ucsd.edu/about/spray-glider), XBT data from the [Oleander project](https://www.aoml.noaa.gov/phod/goos/oleander/intro.php), [SPOTS time series](https://essd.copernicus.org/articles/16/1901/2024/). Tools for [TPOS Saildrones](https://www.pmel.noaa.gov/ocs/tpos-usv/) data are experimental.
 
-We are always working on including new sources, and the next candidates are the [North Atlantic CPR Survey](https://www.bco-dmo.org/project/547835) and the [Oleander project](https://www.aoml.noaa.gov/phod/goos/oleander/intro.php).
+We are always looking to include new sources. If you are interested in a particular dataset to be added, [get in touch](mailto:enrico.milanese@whoi.edu)!
 
-If you are interested in a particular dataset to be added, [get in touch](enrico.milanese@whoi.edu)!
+### Documentation
+
+CrocoLake's documentation is [here](https://crocolakedocs.readthedocs.io/en/latest/index.html).
+
+### Contact
+
+Enrico Milanese, enrico.milanese@whoi.edu
