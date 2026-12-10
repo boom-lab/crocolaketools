@@ -68,12 +68,6 @@ def main():
         help="Re-download even if files already exist on disk",
     )
     parser.add_argument(
-        "--config",
-        action="store_true",
-        default=False,
-        help="Use datasets.yaml defaults for input_path",
-    )
-    parser.add_argument(
         "--files",
         nargs="+",
         default=None,
@@ -84,12 +78,14 @@ def main():
     )
 
 
+    cfgp.add_config_argument(parser)
     cfgp.add_config_dir_argument(parser)
     args = parser.parse_args()
 
     cfgp.apply_config_dir_argument(args)
 
-    config = None if args.config else {'db': 'SprayGliders', 'db_type': 'PHY'}
+    # selects the SprayGliders_PHY entry of datasets.yaml; PHY and BGC come from the same files
+    config = {'db': 'SprayGliders', 'db_type': 'PHY'}
 
     # if --files provided, build a subset dict from SPRAY_FILES
     fnames = None

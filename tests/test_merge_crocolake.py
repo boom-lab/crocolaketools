@@ -100,15 +100,16 @@ def test_merge_passes_string_rootpath_to_loader(merge_module, tmp_path, db_type)
     )
 
 
+@pytest.mark.parametrize("config_flag", [["--config"], []])
 @pytest.mark.parametrize("db_type", ["PHY", "BGC"])
 def test_main_config_reaches_loader_with_configured_paths(
-        merge_module, monkeypatch, tmp_path, db_type):
-    """The --config branch, as run in production, with real config resolution."""
+        merge_module, monkeypatch, tmp_path, db_type, config_flag):
+    """datasets.yaml paths, as run in production; --config changes nothing."""
     config_dir = _write_config_dir(tmp_path / "cfg")
     gen = mock.MagicMock()
     monkeypatch.setattr(merge_module, "generate_crocolake_symlinks", gen)
     monkeypatch.setattr(sys, "argv", [
-        "merge_crocolake.py", "-d", db_type.lower(), "--config",
+        "merge_crocolake.py", "-d", db_type.lower(), *config_flag,
         "--config-dir", str(config_dir),
     ])
 
@@ -137,21 +138,20 @@ def test_main_config_reaches_loader_with_configured_paths(
     )
 
 
-@pytest.mark.parametrize("argv", [
-    ["-d", "PHY", "-o", "out"],
-    ["-d", "PHY", "-i", "lake"],
-    ["-d", "PHY"],
+@pytest.mark.parametrize("argv, error", [
+    (["-d", "PHY", "-o", "out"], "-o requires -i"),
+    (["-d", "PHY", "-i", "lake"], "-o is required with -i"),
 ])
-def test_main_without_config_requires_input_and_output(
-        merge_module, monkeypatch, capsys, argv):
-    """A missing -i must not reach the loader as the string 'None'."""
+def test_main_partial_paths_are_an_error(
+        merge_module, monkeypatch, capsys, argv, error):
+    """-i and -o go together; neither may reach the loader as 'None'."""
     monkeypatch.setattr(sys, "argv", ["merge_crocolake.py"] + argv)
 
     with pytest.raises(SystemExit) as excinfo:
         merge_module.main()
 
     assert excinfo.value.code == 2
-    assert "-i and -o are required" in capsys.readouterr().err
+    assert error in capsys.readouterr().err
     assert not _FakeLoader.instances
 
 

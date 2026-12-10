@@ -60,22 +60,16 @@ def main():
         default=False,
         help="Re-download even if file already exists on disk",
     )
-    parser.add_argument(
-        "--config",
-        action="store_true",
-        default=False,
-        help="Use datasets.yaml defaults for input_path instead of CLI arguments",
-    )
 
 
+    cfgp.add_config_argument(parser)
     cfgp.add_config_dir_argument(parser)
     args = parser.parse_args()
 
     cfgp.apply_config_dir_argument(args)
 
-    # when --config is passed, let DownloaderGLODAP read input_path from
-    # datasets.yaml; otherwise use the default {'db': 'GLODAP', 'db_type': 'PHY'}
-    config = None if args.config else {'db': 'GLODAP', 'db_type': 'PHY'}
+    # selects the GLODAP_PHY entry of datasets.yaml; one master file serves PHY and BGC
+    config = {'db': 'GLODAP', 'db_type': 'PHY'}
 
     download_glodap(
         config=config,

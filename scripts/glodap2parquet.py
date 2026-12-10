@@ -84,20 +84,22 @@ def main():
     parser.add_argument('--phy', help="Destination path for physical-variables database", required=False, default=None)
     parser.add_argument('--bgc', help="Destination path for bgc-variables database", required=False, default=None)
     parser.add_argument('-b', help="Basename for output files", required=False, default=None)
-    parser.add_argument('--config', action='store_true', help="Use config files instead of parsing arguments", required=False, default=None)
 
 
+    cfgp.add_config_argument(parser)
     cfgp.add_config_dir_argument(parser)
     args = parser.parse_args()
 
     cfgp.apply_config_dir_argument(args)
+    # paths come from datasets.yaml unless -i is given
+    use_config = cfgp.paths_from_config(parser, args, "-i", ["--phy", "--bgc"])
 
     if args.b is None and args.n == "GLODAPv3_Merged_Master_File.csv":
         basename = args.n[:-4]
     else:
         raise ValueError("Please provide a basename for the output files.")
 
-    glodap2parquet(args.i, args.n, args.phy, args.bgc, args.b, args.config)
+    glodap2parquet(args.i, args.n, args.phy, args.bgc, args.b, use_config)
 
 ##########################################################################
 if __name__ == "__main__":

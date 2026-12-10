@@ -35,7 +35,7 @@ Implementation requirements:
 - Add converter tests and source-to-Parquet integrity tests.
 
 Validation requirements:
-- Run: glodap2parquet --config
+- Run: glodap2parquet
 - Check output with Dask
 - Report any uncertainty or blocked validation explicitly.
 

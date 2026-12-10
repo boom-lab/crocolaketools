@@ -241,7 +241,9 @@ Create `scripts/<db>2parquet.py` following the style of
 
 The script should:
 
-- support `--config`;
+- read its paths from `datasets.yaml` unless `-i` is given
+  (`cfgp.paths_from_config`), and accept the ignored `--config`
+  (`cfgp.add_config_argument`);
 - support explicit input/output arguments where appropriate;
 - create a Dask client from `dask_cluster.yaml`;
 - convert PHY and BGC outputs when the source contains both;
