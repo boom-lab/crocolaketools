@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Convert the Argo GDAC mirror to parquet, with the paths in datasets.yaml.
-# The index files are expected in input_path, as in tests/fixtures.
+# The index files are expected two levels above input_path (the dac/ folder).
 
 # Quit on error
 set -e
@@ -28,7 +28,7 @@ while IFS='|' read -r var IN_PATH OUT_PATH; do
     argogdac2parquet \
         --db "$var" \
         --db_parquet "$OUT_PATH" \
-        --gdac_index "$IN_PATH" \
+        --gdac_index "$(dirname "$(dirname "$IN_PATH")")" \
         --db_nc "$IN_PATH" \
         --download "false" < /dev/null
 

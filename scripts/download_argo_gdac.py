@@ -9,6 +9,7 @@
 
 ##########################################################################
 import argparse
+import os
 import ast
 from datetime import datetime
 from warnings import simplefilter
@@ -23,8 +24,8 @@ def main():
     parser = argparse.ArgumentParser(description='Script to download Argo GDAC data to local mirror')
     parser.add_argument(
         '--index', type=str,
-        help="Path to GDAC Argo Core and Argo BGC indeces",
-        required=False, default="./data/GDAC/dac/"
+        help="Folder for the Argo Core and BGC index files (default: ./data/)",
+        required=False, default="./data/"
     )
     parser.add_argument(
         '--db', type=str,
@@ -58,7 +59,7 @@ def main():
     )
     parser.add_argument(
         '--save_to', type=str,
-        help="Root folder where databases will be downloaded to",
+        help="Folder the profiles are downloaded to (default: <index>/GDAC/dac/)",
         required=False, default=None
     )
     parser.add_argument(
@@ -115,8 +116,10 @@ def main():
     t0 = parse_time(args.tstart)
     t1 = parse_time(args.tend)
 
+    # the mirror layout argogdac2parquet expects: index files two levels
+    # above the dac/ folder that holds the profiles
     if args.save_to is None:
-        args.save_to = args.index
+        args.save_to = os.path.join(args.index, "GDAC", "dac", "")
 
     config = {
         'index': args.index,
