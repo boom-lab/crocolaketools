@@ -29,12 +29,15 @@ def site(tmp_path, monkeypatch):
     cfg = _config_dir(tmp_path, {
         "GLODAP_PHY": {"db": "GLODAP", "db_type": "PHY",
                        "outdir_pq": "../db/1101_PHY_GLODAP/current/",
-                       "db_codename": "GLODAP"},
-        "SPOTS_PHY": {"db": "SPOTS", "db_type": "PHY", "outdir_pq": "../db/SPOTS_PHY/"},
-        "SPOTS_BGC": {"db": "SPOTS", "db_type": "BGC", "outdir_pq": "../db/SPOTS_BGC/"},
+                       "db_codename": "GLODAP", "in_crocolake": "true"},
+        "SPOTS_PHY": {"db": "SPOTS", "db_type": "PHY", "outdir_pq": "../db/SPOTS_PHY/",
+                      "in_crocolake": "true"},
+        "SPOTS_BGC": {"db": "SPOTS", "db_type": "BGC", "outdir_pq": "../db/SPOTS_BGC/",
+                      "in_crocolake": "true"},
         "ARGO-GDAC_PHY": {"db": "ARGO-GDAC", "db_type": "PHY",
-                          "outdir_pq": "../db/demo_ARGO_GDAC_PHY/"},
-        "MISSING_PHY": {"db": "MISSING", "db_type": "PHY", "outdir_pq": "../db/nope/"},
+                          "outdir_pq": "../db/demo_ARGO_GDAC_PHY/", "in_crocolake": "false"},
+        "MISSING_PHY": {"db": "MISSING", "db_type": "PHY", "outdir_pq": "../db/nope/",
+                        "in_crocolake": "true"},
     })
     for d in ("1101_PHY_GLODAP/current", "SPOTS_PHY", "SPOTS_BGC", "demo_ARGO_GDAC_PHY"):
         (tmp_path / "db" / d).mkdir(parents=True)
@@ -52,9 +55,23 @@ def test_links_point_at_outdir_pq_under_codename_or_basename(site):
     }
 
 
-def test_crocolake_and_argo_gdac_are_not_linked(site):
-    """Keyed on `db`, so the test config's demo_ARGO_GDAC_PHY is skipped too."""
+def test_only_datasets_with_in_crocolake_true_are_linked(site):
+    """ARGO-GDAC_PHY sets it to false; CROCOLAKE_PHY is never linked."""
     assert set(linked_datasets("PHY")) == {"GLODAP_PHY", "SPOTS_PHY", "MISSING_PHY"}
+
+
+@pytest.mark.parametrize("fields, error", [
+    ({"db": "SPOTS", "db_type": "BGC", "outdir_pq": "../db/x/"}, "must be true or false"),
+    ({"db": "SPOTS", "db_type": "BGC", "outdir_pq": "../db/x/", "in_crocolake": "yes please"},
+     "must be true or false"),
+    ({"db": "CROCOLAKE", "db_type": "BGC", "outdir_pq": "../db/x/", "in_crocolake": "true"},
+     "cannot be linked into itself"),
+])
+def test_in_crocolake_is_validated_for_every_db_type(tmp_path, monkeypatch, fields, error):
+    """A BGC entry without the key stops a PHY run too, before anything is removed."""
+    monkeypatch.setenv(cfgp.CONFIG_DIR_ENV_VAR, str(_config_dir(tmp_path, {"BAD_BGC": fields})))
+    with pytest.raises(ValueError, match=error):
+        generate_crocolake_symlinks("PHY")
 
 
 def test_old_links_are_replaced_and_other_files_kept(site):

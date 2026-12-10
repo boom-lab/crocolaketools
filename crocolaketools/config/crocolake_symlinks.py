@@ -15,23 +15,35 @@ import yaml
 from crocolaketools.config import config_paths as cfgp
 ##########################################################################
 
-#: Datasets with these `db` values are never linked into CrocoLake: CROCOLAKE
-#: is the merged output itself, ARGO-GDAC is the raw parquet that the ARGO
-#: (QC) dataset is made from.
-NOT_LINKED = ("CROCOLAKE", "ARGO-GDAC")
+#: Key that says whether a dataset is linked into CrocoLake. Required, so
+#: whoever adds a dataset decides; e.g. ARGO-GDAC sets it to false, since its
+#: raw parquet would duplicate the ARGO (QC) dataset made from it.
+IN_CROCOLAKE = "in_crocolake"
 
 def linked_datasets(db_type: str) -> dict[str, tuple[str, Path]]:
     """Return {dataset key: (link name, outdir_pq)} for one db_type.
 
-    The link name is db_codename, falling back to the basename of outdir_pq.
+    Every dataset with outdir_pq must set in_crocolake to true or false,
+    except CROCOLAKE, the merged output, which is never linked. The link name
+    is db_codename, falling back to the basename of outdir_pq.
     """
-    with open(cfgp.get_config_paths_file()) as f:
+    config_file = cfgp.get_config_paths_file()
+    with open(config_file) as f:
         config = yaml.safe_load(f)
     links = {}
     for key, fields in config.items():
         if not isinstance(fields, dict) or "outdir_pq" not in fields:
             continue
-        if fields.get("db_type") != db_type or fields.get("db") in NOT_LINKED:
+        include = fields.get(IN_CROCOLAKE)
+        if fields.get("db") == "CROCOLAKE":
+            if include:
+                raise ValueError(f"{key}.{IN_CROCOLAKE} is true in {config_file}; "
+                                 f"CrocoLake cannot be linked into itself.")
+            continue
+        if not isinstance(include, bool):
+            raise ValueError(f"{key}.{IN_CROCOLAKE} must be true or false in "
+                             f"{config_file}, got {include!r}.")
+        if fields.get("db_type") != db_type or not include:
             continue
         outdir = cfgp.resolve_config_path(fields["outdir_pq"])
         links[key] = (fields.get("db_codename") or outdir.name, outdir)

@@ -31,6 +31,9 @@
 #   ln_path: path to symbolic links to generate CrocoLake (required only when generating CrocoLake with CrocoLakeLoader)
 #   db_codename: name to link this database under in ln_path; CrocoLakeLoader
 #                matches on it, so outdir_pq can be renamed without breaking it
+#   in_crocolake: true to link this database into CrocoLake (ln_path), false
+#                 to leave it out; required for every database with outdir_pq
+#                 except CROCOLAKE itself
 #   chunk_size: files converted at a time (ARGO-GDAC)
 #   chunk_profile: profiles per netCDF chunk (SprayGliders)
 #   num_procs: download processes (ARGO-GDAC)
@@ -64,6 +67,7 @@ ARGO_PHY:
   overwrite: True
   tmp_path:
   db_codename: ARGO-QC_PHY
+  in_crocolake: true
 
 ARGO_BGC:
   db: ARGO
@@ -76,6 +80,7 @@ ARGO_BGC:
   overwrite: True
   tmp_path:
   db_codename: ARGO-QC_BGC
+  in_crocolake: true
 
 # Argo GDAC
 ARGO-GDAC_PHY:
@@ -86,6 +91,7 @@ ARGO-GDAC_PHY:
   chunk_size: 1000
   num_procs: 36
   db_codename: ARGO-GDAC_PHY
+  in_crocolake: false
 
 ARGO-GDAC_BGC:
   db: ARGO-GDAC
@@ -95,6 +101,7 @@ ARGO-GDAC_BGC:
   chunk_size: 1000
   num_procs: 36
   db_codename: ARGO-GDAC_BGC
+  in_crocolake: false
 
 # GLODAP config
 GLODAP_PHY:
@@ -108,6 +115,7 @@ GLODAP_PHY:
   overwrite: True
   tmp_path:
   db_codename: GLODAP_PHY
+  in_crocolake: true
 
 GLODAP_BGC:
   db: GLODAP
@@ -120,6 +128,7 @@ GLODAP_BGC:
   overwrite: True
   tmp_path:
   db_codename: GLODAP_BGC
+  in_crocolake: true
 
 # IOOS Glider DAC (delayed-mode)
 IOOS_GLIDERS_PHY:
@@ -176,6 +185,7 @@ SprayGliders_PHY:
   tmp_path: /path/to/crocolake/original/tmp_SPRAY_PHY/
   chunk_profile: 5000
   db_codename: SPRAY_PHY
+  in_crocolake: true
 
 SprayGliders_BGC:
   db: SprayGliders
@@ -189,6 +199,7 @@ SprayGliders_BGC:
   tmp_path: /path/to/crocolake/original/tmp_SPRAY_BGC/
   chunk_profile: 5000
   db_codename: SPRAY_BGC
+  in_crocolake: true
 
 # SPOTS
 SPOTS_PHY:
@@ -202,6 +213,7 @@ SPOTS_PHY:
   overwrite: True
   tmp_path:
   db_codename: SPOTS_PHY
+  in_crocolake: true
 
 SPOTS_BGC:
   db: SPOTS
@@ -214,6 +226,7 @@ SPOTS_BGC:
   overwrite: True
   tmp_path:
   db_codename: SPOTS_BGC
+  in_crocolake: true
 
 # Saildrones
 Saildrones_PHY:
@@ -227,6 +240,7 @@ Saildrones_PHY:
   overwrite: True
   tmp_path:
   db_codename: SAILDRONES_PHY
+  in_crocolake: true
 
 Saildrones_BGC:
   db: Saildrones
@@ -239,6 +253,7 @@ Saildrones_BGC:
   overwrite: True
   tmp_path:
   db_codename: SAILDRONES_BGC
+  in_crocolake: true
 
 # OleanderXBT
 OleanderXBT_PHY:
@@ -252,6 +267,7 @@ OleanderXBT_PHY:
   overwrite: True
   tmp_path:
   db_codename: OLEANDER_PHY
+  in_crocolake: true
 
 # Default relative path for demo data download
 demo:
