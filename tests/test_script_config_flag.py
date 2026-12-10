@@ -71,3 +71,39 @@ def test_downloader_ignores_config_flag(monkeypatch, script):
     func = DOWNLOADERS[script]
     assert (_run_main(monkeypatch, script, func, ["--config"])
             == _run_main(monkeypatch, script, func, []))
+
+
+def _run_argogdac2parquet(monkeypatch, argv):
+    module = importlib.import_module("scripts.argogdac2parquet")
+    calls = []
+    monkeypatch.setattr(module, "convert_variants", lambda *a: calls.append(a))
+    monkeypatch.setenv(cfgp.CONFIG_DIR_ENV_VAR, str(TEST_CONFIG_DIR))
+    monkeypatch.setattr(sys, "argv", ["argogdac2parquet", *argv])
+    module.argogdac2parquet()
+    return calls
+
+
+def test_argogdac2parquet_reads_each_variant_from_datasets_yaml(monkeypatch):
+    """Index files two levels above input_path, one call per variant."""
+    gdac = (TEST_CONFIG_DIR.parent / "fixtures" / "demo_ARGO_GDAC").resolve()
+    parquet = (TEST_CONFIG_DIR.parent / "fixtures" / "parquet").resolve()
+    calls = _run_argogdac2parquet(monkeypatch, ["--download", "false", "--config"])
+    assert calls == [
+        (["PHY"], str(gdac), str(gdac / "GDAC" / "dac"),
+         str(parquet / "demo_ARGO_GDAC_PHY"), "false", "true"),
+        (["BGC"], str(gdac), str(gdac / "GDAC" / "dac"),
+         str(parquet / "demo_ARGO_GDAC_BGC"), "false", "true"),
+    ]
+
+
+def test_argogdac2parquet_db_nc_switches_to_command_line_paths(monkeypatch):
+    """As the 1011 SLURM jobs call it."""
+    calls = _run_argogdac2parquet(monkeypatch, [
+        "--db", "PHY", "--db_parquet", "/out", "--gdac_index", "/mirror", "--db_nc", "/mirror/GDAC/dac"])
+    assert calls == [(["PHY"], "/mirror", "/mirror/GDAC/dac", "/out", "true", "true")]
+
+
+def test_argogdac2parquet_output_without_db_nc_is_an_error(monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        _run_argogdac2parquet(monkeypatch, ["--db_parquet", "/out"])
+    assert "--db_parquet requires --db_nc" in capsys.readouterr().err
