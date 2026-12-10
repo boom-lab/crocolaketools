@@ -105,8 +105,8 @@ def test_main_config_reaches_loader_with_configured_paths(
         merge_module, monkeypatch, tmp_path, db_type):
     """The --config branch, as run in production, with real config resolution."""
     config_dir = _write_config_dir(tmp_path / "cfg")
-    run = mock.MagicMock()
-    monkeypatch.setattr(merge_module.subprocess, "run", run)
+    gen = mock.MagicMock()
+    monkeypatch.setattr(merge_module, "generate_crocolake_symlinks", gen)
     monkeypatch.setattr(sys, "argv", [
         "merge_crocolake.py", "-d", db_type.lower(), "--config",
         "--config-dir", str(config_dir),
@@ -114,8 +114,7 @@ def test_main_config_reaches_loader_with_configured_paths(
 
     merge_module.main()
 
-    run.assert_called_once()
-    assert run.call_args.args[0][-1] == db_type
+    gen.assert_called_once_with(db_type)
     (loader,) = _FakeLoader.instances
     assert isinstance(loader.db_rootpath, str)
     # the loader joins sub-paths with os.path.join, so the dropped trailing

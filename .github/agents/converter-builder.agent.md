@@ -272,7 +272,7 @@ Use paths and names consistent with the existing demo datasets.
 
 ## 7. Check CrocoLake symlink behavior
 
-`generate_crocolake_symlinks.sh` discovers configured `outdir_pq` entries
+`crocolaketools/config/crocolake_symlinks.py` discovers configured `outdir_pq` entries
 generically by `db_type`. A new database normally requires no script change;
 adding correct PHY/BGC configuration entries is what makes it eligible for
 symlink creation.
@@ -280,8 +280,8 @@ symlink creation.
 Verify that:
 
 - the output directories exist after conversion;
-- `generate_crocolake_symlinks.sh PHY` and `BGC` include the new dataset;
-- existing exclusions for CrocoLake and Argo directories remain intact;
+- `generate_crocolake_symlinks("PHY")` and `("BGC")` include the new dataset;
+- the new dataset's `db` is not in `NOT_LINKED` (CROCOLAKE, ARGO-GDAC);
 - generated links point to the expected Parquet directories.
 
 ## 8. Add tests

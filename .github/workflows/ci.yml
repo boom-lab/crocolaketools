@@ -39,7 +39,7 @@ jobs:
 
       - name: Run downloader and config-path tests
         run: |
-          pytest -ra --maxfail=1 --tb=short tests/test_downloader{ArgoTools,GLODAP,IOOSGliders,OleanderXBT,SprayGliders,Saildrones}.py tests/test_config_paths.py tests/test_parse_yaml_argo_gdac.py tests/test_merge_crocolake.py
+          pytest -ra --maxfail=1 --tb=short tests/test_downloader{ArgoTools,GLODAP,IOOSGliders,OleanderXBT,SprayGliders,Saildrones}.py tests/test_config_paths.py tests/test_parse_yaml_argo_gdac.py tests/test_merge_crocolake.py tests/test_crocolake_symlinks.py
 
   tests-pip-converter:
     name: converter tests (pip, py=${{ matrix.python-version }})
@@ -176,7 +176,7 @@ jobs:
       - name: Run downloader and config-path tests
         shell: bash -l {0}
         run: |
-          pytest -ra --maxfail=1 --tb=short tests/test_downloader{ArgoTools,GLODAP,IOOSGliders,OleanderXBT,SprayGliders,Saildrones}.py tests/test_config_paths.py tests/test_parse_yaml_argo_gdac.py tests/test_merge_crocolake.py
+          pytest -ra --maxfail=1 --tb=short tests/test_downloader{ArgoTools,GLODAP,IOOSGliders,OleanderXBT,SprayGliders,Saildrones}.py tests/test_config_paths.py tests/test_parse_yaml_argo_gdac.py tests/test_merge_crocolake.py tests/test_crocolake_symlinks.py
 
   tests-conda-converter:
     name: converter tests (conda, from environment.yml)

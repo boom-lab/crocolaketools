@@ -127,7 +127,7 @@ class TestDatasetFields:
 
     @staticmethod
     def _linked_datasets():
-        """Datasets that generate_crocolake_symlinks.sh links into CrocoLake."""
+        """Datasets that crocolake_symlinks.py links into CrocoLake."""
         import yaml as _yaml
         cfg = _yaml.safe_load(cfgp.get_config_paths_file().read_text())
         return {
