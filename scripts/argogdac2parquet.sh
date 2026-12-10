@@ -1,37 +1,24 @@
 #!/usr/bin/env bash
 
+# Convert the Argo GDAC mirror to parquet, with the paths in datasets.yaml.
+# The index files are expected in input_path, as in tests/fixtures.
+
 # Quit on error
 set -e
 set -o pipefail
 
-SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
-. "${SCRIPT_DIR}/../crocolaketools/config/resolve_config_dir.sh" || exit 1
-yaml_file="${CONFIG_DIR}""/datasets.yaml"
-argo_variants=(
-  "PHY"
-  "BGC"
-)
+# Lines of "VARIANT|input_path|outdir_pq", absolute and normalised
+paths=$(crocolake_argo_gdac_paths PHY BGC)
 
-# Loop through each variant of target CrocoLake directories
-for var in "${argo_variants[@]}"; do
+while IFS='|' read -r var IN_PATH OUT_PATH; do
 
-    IN_PATH=$("$YQ" ".\"ARGO-GDAC_${var}\".input_path" "$yaml_file")
-    IN_PATH=$(echo "$IN_PATH" | sed 's/^"//;s/"$//')
-    CONFIG_DIR=$(realpath "${CONFIG_DIR}") # get absolute path to config directory
-    IN_PATH="${CONFIG_DIR}/${IN_PATH}"
     if [ ! -d "$IN_PATH" ]; then
         echo "Error: Input path $IN_PATH does not exist."
         exit 1
     fi
-    IN_PATH=$(realpath "${IN_PATH}")
-
-    OUT_PATH=$("$YQ" ".\"ARGO-GDAC_${var}\".outdir_pq" "$yaml_file")
-    OUT_PATH=$(echo "$OUT_PATH" | sed 's/^"//;s/"$//')
-    OUT_PATH="${CONFIG_DIR}/${OUT_PATH}"
 
     echo "Creating output $OUT_PATH directory if it does not exist"
     mkdir -p "$OUT_PATH"
-    OUT_PATH=$(realpath "${OUT_PATH}")
 
     echo "Processing $var"
     echo "Input path: $IN_PATH"
@@ -43,6 +30,6 @@ for var in "${argo_variants[@]}"; do
         --db_parquet "$OUT_PATH" \
         --gdac_index "$IN_PATH" \
         --db_nc "$IN_PATH" \
-        --download "false"
+        --download "false" < /dev/null
 
-done
+done <<< "$paths"

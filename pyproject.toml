@@ -55,8 +55,6 @@ dependencies = [
     "urllib3==1.26.6; python_version < '3.12'",
     "xarray>=2025.7.0; python_version >= '3.12'",
     "xarray==2025.7.0; python_version < '3.12'",
-    "yq>=3.0; python_version >= '3.12'",
-    "yq==4.1.2; python_version < '3.12'",
 ]
 
 [project.optional-dependencies]
@@ -67,6 +65,7 @@ argo2argoqc_bgc = "scripts.argo2argoqc_bgc:main"
 argo2argoqc_phy = "scripts.argo2argoqc_phy:main"
 argogdac2parquet = "scripts.argogdac2parquet:argogdac2parquet"
 crocolaketools = "scripts.main:main"
+crocolake_argo_gdac_paths = "crocolaketools.config.argo_gdac_paths:main"
 download_crocolake = "scripts.download_crocolake:main"
 download_demo_data = "scripts.download_demo_data:main"
 download_glodap = "scripts.download_glodap:main"
@@ -88,8 +87,6 @@ exclude = ["tests", "tests.*"]
 crocolaketools = [
     "config/datasets.example.yaml",
     "config/dask_cluster.example.yaml",
-    "config/generate_crocolake_symlinks.sh",
-    "config/resolve_config_dir.sh",
     "utils/parse_yaml_argo_gdac.sh",
 ]
 

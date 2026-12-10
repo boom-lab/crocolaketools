@@ -31,7 +31,7 @@ Implementation requirements:
 - Update glodap2parquet in scripts/ if necessary
 - Update db_names.py and db_params.py if necessary
 - datasets.yaml and dask_cluster.yaml should not need be updated
-- Ensure generate_crocolake_symlinks.sh includes the outputs.
+- Set in_crocolake in datasets.yaml so crocolake_symlinks.py links the outputs (or not).
 - Add converter tests and source-to-Parquet integrity tests.
 
 Validation requirements:

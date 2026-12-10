@@ -118,7 +118,7 @@ Implementation requirements:
 - Add <SCRIPT NAME> in scripts/.
 - Update db_names.py and db_params.py.
 - Update datasets.yaml and dask_cluster.yaml.
-- Ensure generate_crocolake_symlinks.sh includes the outputs.
+- Set in_crocolake in datasets.yaml so crocolake_symlinks.py links the outputs (or not).
 - Add converter tests and source-to-Parquet integrity tests.
 - Preserve or account for these existing changes: <DETAILS>.
 

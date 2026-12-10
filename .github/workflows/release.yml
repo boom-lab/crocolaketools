@@ -63,7 +63,7 @@ jobs:
         run: |
           python -m build
 
-      # SLURM invokes the shell layer directly, so it must be in the artifact
+      # Jobs call the shell layer by path, so it must be in the artifact
       - name: Wheel ships the config templates and shell scripts
         shell: bash -l {0}
         run: |
@@ -73,8 +73,6 @@ jobs:
           required = [
               "crocolaketools/config/datasets.example.yaml",
               "crocolaketools/config/dask_cluster.example.yaml",
-              "crocolaketools/config/resolve_config_dir.sh",
-              "crocolaketools/config/generate_crocolake_symlinks.sh",
               "crocolaketools/utils/parse_yaml_argo_gdac.sh",
           ]
           missing = [r for r in required if r not in names]

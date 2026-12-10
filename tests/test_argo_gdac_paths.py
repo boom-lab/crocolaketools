@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 
-## @file test_parse_yaml_argo_gdac.py
+## @file test_argo_gdac_paths.py
 #
-# Tests for crocolaketools/utils/parse_yaml_argo_gdac.sh, which the Argo GDAC
-# slurm jobs call to get the mirror and parquet paths from datasets.yaml.
+# Tests for the crocolake_argo_gdac_paths console script, which the Argo GDAC
+# jobs call (directly or through the parse_yaml_argo_gdac.sh shim) to
+# get the mirror and parquet paths from datasets.yaml.
 #
 ## @date Fri 20 Nov 2026
 
 ##########################################################################
 import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 import crocolaketools
 
-SCRIPT = Path(crocolaketools.__file__).parent / "utils" / "parse_yaml_argo_gdac.sh"
+SHIM = Path(crocolaketools.__file__).parent / "utils" / "parse_yaml_argo_gdac.sh"
+MODULE = "crocolaketools.config.argo_gdac_paths"
 TEST_CONFIG_DIR = Path(__file__).parent / "config"
 ##########################################################################
 
@@ -33,10 +37,10 @@ def _write_config_dir(path, phy_fields):
     return path
 
 
-def _run(config_dir, *variants):
+def _run(config_dir, *variants, cmd=(sys.executable, "-m", MODULE)):
     env = dict(os.environ, CROCOLAKE_CONFIG_DIR=str(config_dir))
     return subprocess.run(
-        ["bash", str(SCRIPT), *variants],
+        [*cmd, *variants],
         env=env, capture_output=True, text=True,
     )
 
@@ -47,7 +51,7 @@ def _parse(stdout):
     return {var: (Path(in_path), Path(out_path)) for var, in_path, out_path in rows}
 
 
-class TestParseYamlArgoGdac:
+class TestArgoGdacPaths:
 
     def test_absolute_paths_are_used_as_they_are(self, tmp_path):
         """Absolute paths must not be prefixed with the config directory."""
@@ -105,3 +109,13 @@ class TestParseYamlArgoGdac:
         in_path, _ = _parse(result.stdout)["PHY"]
         assert in_path == (TEST_CONFIG_DIR.parent / "fixtures" / "demo_ARGO_GDAC"
                            / "GDAC" / "dac").resolve()
+
+    @pytest.mark.skipif(shutil.which("crocolake_argo_gdac_paths") is None,
+                        reason="console script not installed (pip install -e .)")
+    def test_shim_prints_the_same_as_the_console_script(self):
+        """parse_yaml_argo_gdac.sh is kept for scripts that call it by path."""
+        expected = _run(TEST_CONFIG_DIR)
+        result = _run(TEST_CONFIG_DIR, cmd=("bash", str(SHIM)))
+        assert result.returncode == 0, result.stderr
+        assert result.stdout == expected.stdout
+        assert set(_parse(result.stdout)) == {"PHY", "BGC"}

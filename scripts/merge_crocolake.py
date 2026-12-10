@@ -9,9 +9,7 @@
 
 ##########################################################################
 import argparse
-import importlib.resources
 import logging
-import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -19,6 +17,7 @@ from crocolaketools.loader.loader import Loader
 from dask.distributed import Client
 
 from crocolaketools.config import config_paths as cfgp
+from crocolaketools.config.crocolake_symlinks import generate_crocolake_symlinks
 ##########################################################################
 
 #------------------------------------------------------------------------------#
@@ -151,14 +150,9 @@ def main():
     if args.config:
 
         print("Using configuration from datasets.yaml")
-        # generage symlinks
-        with importlib.resources.as_file(
-                importlib.resources.files("crocolaketools.config").joinpath("generate_crocolake_symlinks.sh")
-        ) as sh_script:
-            print("Executing script to generate symlinks for CrocoLake data...")
-            variants = [args.d.upper()]
-            # the merge must not run if the symlinks were not rebuilt
-            subprocess.run(["bash", str(sh_script)] + variants, check=True)
+        print("Generating symlinks for CrocoLake data...")
+        # raises if the links cannot be rebuilt, so the merge does not run
+        generate_crocolake_symlinks(args.d.upper())
 
         db_key = "CROCOLAKE_" + args.d.upper()
         # resolve_config_path already returns an absolute, normalised path;

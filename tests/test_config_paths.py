@@ -126,14 +126,30 @@ class TestDatasetFields:
     """Invariants the config files must hold for the shell layer to work."""
 
     @staticmethod
-    def _linked_datasets():
-        """Datasets that generate_crocolake_symlinks.sh links into CrocoLake."""
+    def _datasets_with_output():
+        """Datasets with an outdir_pq, other than CrocoLake itself."""
         import yaml as _yaml
         cfg = _yaml.safe_load(cfgp.get_config_paths_file().read_text())
         return {
             k: v for k, v in cfg.items()
-            if isinstance(v, dict) and "outdir_pq" in v and not k.startswith("CROCOLAKE_")
+            if isinstance(v, dict) and "outdir_pq" in v and v.get("db") != "CROCOLAKE"
         }
+
+    @classmethod
+    def _linked_datasets(cls):
+        """Datasets that crocolake_symlinks.py links into CrocoLake."""
+        return {k: v for k, v in cls._datasets_with_output().items() if v.get("in_crocolake")}
+
+    def test_every_dataset_says_whether_it_is_in_crocolake(self):
+        """in_crocolake is required, so adding a dataset forces the decision."""
+        bad = [k for k, v in self._datasets_with_output().items()
+               if not isinstance(v.get("in_crocolake"), bool)]
+        assert not bad, f"in_crocolake missing or not a boolean for {bad}"
+
+    def test_raw_argo_gdac_is_not_in_crocolake(self):
+        """Its QC'd form, ARGO, is; linking both would count Argo twice."""
+        linked = {v["db"] for v in self._linked_datasets().values()}
+        assert "ARGO" in linked and "ARGO-GDAC" not in linked
 
     def test_every_linked_dataset_declares_a_codename(self):
         """db_codename names the symlink, so CrocoLakeLoader can find it."""
