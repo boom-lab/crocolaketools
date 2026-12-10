@@ -3,8 +3,8 @@
 These instructions apply to all agents working in this repository. Follow
 them together with the task-specific guides:
 
-- `.github/agents/converter.agent.md`
-- `.github/agents/downloader.agent.md`
+- `.github/agents/converter-builder.agent.md`
+- `.github/agents/downloader-builder.agent.md`
 - `docs/DEV_CONVERTER_INSTRUCTIONS.md`
 - `docs/DEV_DOWNLOADER_INSTRUCTIONS.md`
 - `CONTRIBUTE.md`
@@ -32,9 +32,9 @@ State uncertainty and blocked validation explicitly.
 - Downloaders: `crocolaketools/downloader/`
 - CLI scripts and entry points: `scripts/` and `pyproject.toml`
 - Runtime configuration: `crocolaketools/config/`
-- Tests: `crocolaketools/test/`
+- Tests: `tests/`
 - Developer and agent documentation: `docs/` and `.github/agents/`
-- Demo and source data: `crocolaketools/demo/`
+- Demo and source data: `tests/fixtures/`
 
 Before adding code, inspect the closest existing implementation and reuse
 shared base classes, utilities, configuration conventions, and test helpers.

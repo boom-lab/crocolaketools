@@ -1,7 +1,7 @@
 # Developer Instructions for Requesting a New Downloader
 
 Use this document together with
-[`AGENT_DOWNLOADER_INSTRUCTIONS.md`](AGENT_DOWNLOADER_INSTRUCTIONS.md) when
+[`.github/agents/downloader-builder.agent.md`](../.github/agents/downloader-builder.agent.md) when
 handing a new dataset-download task to an AI agent.
 
 The developer is responsible for supplying accurate source and endpoint
@@ -103,7 +103,7 @@ Use a structured request like this:
 ```text
 Add download support for the <DATASET NAME> dataset.
 
-Follow AGENT_DOWNLOADER_INSTRUCTIONS.md and use <PRECEDENT 1> and
+Follow .github/agents/downloader-builder.agent.md and use <PRECEDENT 1> and
 <PRECEDENT 2> as implementation references.
 
 Dataset information:
@@ -157,7 +157,7 @@ Validation requirements:
 ```text
 Add download support for the ExampleSurvey dataset.
 
-Follow AGENT_DOWNLOADER_INSTRUCTIONS.md. Use GLODAP for fallback URLs and
+Follow .github/agents/downloader-builder.agent.md. Use GLODAP for fallback URLs and
 SprayGliders for a filename-to-remote-path mapping.
 
 Dataset information:
@@ -196,7 +196,7 @@ Validation:
 ```text
 Add download support for the ExampleGliders dataset.
 
-Follow AGENT_DOWNLOADER_INSTRUCTIONS.md. Use IOOS Gliders as the ERDDAP
+Follow .github/agents/downloader-builder.agent.md. Use IOOS Gliders as the ERDDAP
 catalogue/sync precedent.
 
 Dataset information:
