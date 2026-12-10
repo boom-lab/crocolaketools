@@ -7,7 +7,7 @@
 #
 # Then name the directory, either per-run or for the shell:
 #
-#   <script> --config --config-dir ~/my-crocolake-config
+#   <script> --config-dir ~/my-crocolake-config
 #   export CROCOLAKE_CONFIG_DIR=~/my-crocolake-config
 #
 # The directory must contain both datasets.yaml and dask_cluster.yaml.

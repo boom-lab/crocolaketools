@@ -168,7 +168,7 @@ Implementation requirements:
 - Add converter tests and data-integrity tests.
 
 Validation:
-- Run spots2parquet --config.
+- Run spots2parquet.
 - Check both Parquet outputs with Dask.
 - Verify per-platform progressive CYCLE_NUMBER values, QC filtering, pressure
   ordering, and source-to-Parquet value preservation.

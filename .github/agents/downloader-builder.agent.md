@@ -284,7 +284,8 @@ The script should:
 
 - expose a Python wrapper around the downloader;
 - define `main()` with `argparse`;
-- provide `--config` to use `datasets.yaml`;
+- read its settings from `datasets.yaml`, and accept the ignored `--config`
+  (`cfgp.add_config_argument`);
 - expose source-specific selection options;
 - expose `--overwrite`, `--dryrun`/`--dry-run`, and thread options when
   supported by the downloader;
