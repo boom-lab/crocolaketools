@@ -3,10 +3,6 @@ from setuptools import setup, find_packages
 with open("README.md", 'r') as f:
     long_description = f.read()
 
-def parse_requirements(filename):
-    with open(filename, 'r') as f:
-        return [line.strip() for line in f if line.strip() and not line.startswith('#')]
-
 setup(
     name='crocolaketools',
     version='1.2.0.dev0',
@@ -16,7 +12,35 @@ setup(
     author='Enrico Milanese',
     author_email='enrico.milanese@whoi.edu',
     packages=find_packages(exclude=["tests", "tests.*"]),
-    install_requires=parse_requirements('requirements.txt'),
+    python_requires='>=3.11',
+    # Lower bounds are the versions production runs (environment.yml)
+    install_requires=[
+        # argopy 1.4 decodes blank *_ADJUSTED_QC flags as 9 instead of 0,
+        # which changes the raw Argo parquet; keep production's decoding
+        'argopy>=1.3.1,<1.4',
+        'bokeh>=3.4.2',
+        'dask[dataframe]>=2024.7.1',
+        'distributed>=2024.7.1',
+        'erddapy>=2.2.1',
+        'gsw>=3.6.19',
+        'h5netcdf>=1.4',
+        'h5py>=3.11',
+        'netCDF4>=1.5.3',
+        'numpy>=1.26.4',
+        'pandas>=2.2.3',
+        'pyarrow>=16.1.0',
+        'python-dateutil>=2.8.2',
+        'pyyaml>=6.0',
+        'requests>=2.28',
+        'scipy>=1.13.1',
+        'tqdm>=4.66',
+        'urllib3>=1.26',
+        'xarray>=2025.7.0',
+        'yq>=3.0',
+    ],
+    extras_require={
+        'test': ['pytest>=8', 'pytest-socket>=0.7'],
+    },
     entry_points={
         'console_scripts': [
             'argo2argoqc_bgc = scripts.argo2argoqc_bgc:main',

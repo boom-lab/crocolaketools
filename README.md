@@ -60,11 +60,6 @@ Install with:
 pip install .
 ```
 
-If you encounter some dependency issues, try running
-```
-pip install . -c constraints.txt
-```
-
 If you used an older version of crocolaketools (pre v1.2.0), you probably installed CrocoLakeLoader as a separate package: uninstall it first with `pip uninstall crocolakeloader`, as it is now part of this package.
 
 ### Configuration
