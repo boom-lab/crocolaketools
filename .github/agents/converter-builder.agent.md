@@ -248,7 +248,7 @@ The script should:
 - use the configured converter for config mode;
 - shut down the Dask client;
 - include timestamped `__main__` logging;
-- be registered in `setup.py` under `entry_points`.
+- be registered in `pyproject.toml` under `[project.scripts]`.
 
 ## 6. Update configuration
 
@@ -286,7 +286,7 @@ Verify that:
 
 ## 8. Add tests
 
-Add focused converter tests in `crocolaketools/test/test_converter.py` for:
+Add focused converter tests in `tests/test_converter.py` for:
 
 - source reading and standardization;
 - expected columns and dtypes;
@@ -295,7 +295,7 @@ Add focused converter tests in `crocolaketools/test/test_converter.py` for:
 - profile-ID generation.
 
 Add source-to-Parquet data-integrity tests in
-`crocolaketools/test/test_data.py`, following the existing helpers. Tests
+`tests/test_data.py`, following the existing helpers. Tests
 should compare representative source values with Parquet values after:
 
 - applying the source-to-CrocoLake rename map;
@@ -383,9 +383,9 @@ When implementing a converter, consult these files directly:
 - Delayed XBT processing and depth-to-pressure conversion:
   `crocolaketools/converter/converterOleanderXBT.py`
 - Source-to-Parquet integrity patterns:
-  `crocolaketools/test/test_data.py`
+  `tests/test_data.py`
 - Converter behavior tests:
-  `crocolaketools/test/test_converter.py`
+  `tests/test_converter.py`
 - Dataset and Dask configuration:
   `datasets.yaml` (the template `crocolaketools/config/datasets.example.yaml`, and `tests/config/datasets.yaml`)
   and `dask_cluster.yaml` (the template `crocolaketools/config/dask_cluster.example.yaml`, and `tests/config/dask_cluster.yaml`)

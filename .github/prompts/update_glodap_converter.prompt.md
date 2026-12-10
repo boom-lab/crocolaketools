@@ -5,7 +5,7 @@ description: 'Update support for GLODAP dataset'
 
 # Update support for converting the GLODAP dataset.
 
-Update the existing conveterGLODAP converter, do not create new modules.
+Update the existing converterGLODAP converter, do not create new modules.
 
 Database information:
 - Canonical DB name: GLODAP

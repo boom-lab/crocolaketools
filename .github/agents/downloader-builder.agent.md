@@ -65,7 +65,7 @@ Use these repository references directly:
 - Configuration:
   `datasets.yaml` (the template `crocolaketools/config/datasets.example.yaml`, and `tests/config/datasets.yaml`)
 - Console registration:
-  `setup.py`
+  `pyproject.toml` (`[project.scripts]`)
 
 ## 2. Understand the shared `Downloader` contract
 
@@ -314,14 +314,15 @@ Use paths relative to the packaged config directory, matching existing entries.
 Do not copy a converter-only configuration block without checking the
 downloader's constructor contract.
 
-Register the CLI in `setup.py`:
+Register the CLI in `pyproject.toml` under `[project.scripts]`:
 
-```python
-'download_<db> = scripts.download_<db>:main',
+```toml
+download_<db> = "scripts.download_<db>:main"
 ```
 
-If the repository adds a new package module, ensure `find_packages()` and
-package-data behavior still include it.
+If the repository adds a new package module, ensure
+`[tool.setuptools.packages.find]` and `[tool.setuptools.package-data]` still
+include it.
 
 ## 7. Add tests
 
@@ -389,7 +390,7 @@ Do not claim success solely because an output directory was created.
 - [ ] Direct-link archives and fallback URLs are handled explicitly.
 - [ ] ERDDAP variables, constraints, timestamps, chunking, retries, and merges
   follow the base contract.
-- [ ] The CLI wrapper is implemented and registered in `setup.py`.
+- [ ] The CLI wrapper is implemented and registered in `pyproject.toml`.
 - [ ] `datasets.yaml` contains the correct database/type and downloader settings.
 - [ ] Tests cover source discovery, local paths, failures, and reruns.
 - [ ] Syntax checks, targeted tests, and a smoke or dry-run validation passed.

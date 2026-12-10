@@ -1,7 +1,7 @@
 # Developer Instructions for Requesting a New Converter
 
 Use this document together with
-[`CONVERTER_INSTRUCTIONS.md`](CONVERTER_INSTRUCTIONS.md) when handing a new
+[`.github/agents/converter-builder.agent.md`](../.github/agents/converter-builder.agent.md) when handing a new
 dataset-converter task to an AI agent.
 
 The developer is responsible for supplying accurate dataset context. The agent
@@ -91,7 +91,7 @@ Use a structured request like this:
 ```text
 Add support for converting the <DATASET NAME> dataset.
 
-Follow CONVERTER_INSTRUCTIONS.md and the existing <PRECEDENT 1> and
+Follow .github/agents/converter-builder.agent.md and the existing <PRECEDENT 1> and
 <PRECEDENT 2> converters.
 
 Database information:
@@ -134,7 +134,7 @@ Validation requirements:
 ```text
 Add support for the SPOTS dataset.
 
-Follow CONVERTER_INSTRUCTIONS.md. Use GLODAP as the profile-ID and workflow
+Follow .github/agents/converter-builder.agent.md. Use GLODAP as the profile-ID and workflow
 precedent and SprayGliders as the PHY/BGC script precedent.
 
 Database information:

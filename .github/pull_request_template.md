@@ -20,7 +20,7 @@ Please describe the tests that you ran to verify your changes. Provide instructi
 
 ## Checklist:
 
-- [ ] My code follows the [contributing guidelines](https://github.com/enrico-mi/crocolaketools/blob/main/CONTRIBUTE.md) of this project
+- [ ] My code follows the [contributing guidelines](https://github.com/boom-lab/crocolaketools/blob/main/CONTRIBUTE.md) of this project
 - [ ] I have commented my code, particularly in hard-to-understand areas
 - [ ] My changes generate no new warnings
 - [ ] I have added tests that prove my fix is effective or that my feature works

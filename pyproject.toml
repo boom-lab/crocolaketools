@@ -1,6 +1,97 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "crocolaketools"
+# release.yml checks that the release tag matches this version
+version = "1.2.0.dev0"
+description = "Package to generate and load CrocoLake"
+readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{name = "Enrico Milanese", email = "enrico.milanese@whoi.edu"}]
+requires-python = ">=3.11"
+# Python 3.12+: lower bounds are the versions run by environment.yml;
+# argopy is capped <1.4 because argopy 1.4 decodes blank *_ADJUSTED_QC flags as
+# 9 instead of 0, which changes the raw Argo parquet.
+#
+# Python 3.11: pinned to WHOI's production pipeline. With newer versions, dask
+# 2025.9+ deadlocks in to_parquet. Delete the 3.11 lines and raise
+# requires-python when production moves to Python 3.12.
+dependencies = [
+    "argopy>=1.3.1,<1.4; python_version >= '3.12'",
+    "argopy==1.3.1; python_version < '3.12'",
+    "bokeh>=3.4.2; python_version >= '3.12'",
+    "bokeh==3.4.2; python_version < '3.12'",
+    "dask[dataframe]>=2024.7.1; python_version >= '3.12'",
+    "dask[dataframe]==2024.7.1; python_version < '3.12'",
+    "distributed>=2024.7.1; python_version >= '3.12'",
+    "distributed==2024.7.1; python_version < '3.12'",
+    "erddapy>=2.2.1",
+    "gsw>=3.6.19; python_version >= '3.12'",
+    "gsw==3.6.19; python_version < '3.12'",
+    "h5netcdf>=1.4; python_version >= '3.12'",
+    "h5netcdf==1.8.1; python_version < '3.12'",
+    "h5py>=3.11; python_version >= '3.12'",
+    "h5py==3.16.0; python_version < '3.12'",
+    "netCDF4>=1.5.3",
+    "numpy>=1.26.4; python_version >= '3.12'",
+    "numpy==1.26.4; python_version < '3.12'",
+    "pandas>=2.2.3; python_version >= '3.12'",
+    "pandas==2.2.3; python_version < '3.12'",
+    "psutil==5.9.8; python_version < '3.12'",
+    "pyarrow>=16.1.0; python_version >= '3.12'",
+    "pyarrow==16.1.0; python_version < '3.12'",
+    "python-dateutil>=2.8.2",
+    "pyyaml>=6.0; python_version >= '3.12'",
+    "pyyaml==6.0.3; python_version < '3.12'",
+    "requests>=2.28",
+    "scipy>=1.13.1; python_version >= '3.12'",
+    "scipy==1.13.1; python_version < '3.12'",
+    "tqdm>=4.66; python_version >= '3.12'",
+    "tqdm==4.70.0; python_version < '3.12'",
+    "urllib3>=1.26; python_version >= '3.12'",
+    "urllib3==1.26.6; python_version < '3.12'",
+    "xarray>=2025.7.0; python_version >= '3.12'",
+    "xarray==2025.7.0; python_version < '3.12'",
+    "yq>=3.0; python_version >= '3.12'",
+    "yq==4.1.2; python_version < '3.12'",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-socket>=0.7"]
+
+[project.scripts]
+argo2argoqc_bgc = "scripts.argo2argoqc_bgc:main"
+argo2argoqc_phy = "scripts.argo2argoqc_phy:main"
+argogdac2parquet = "scripts.argogdac2parquet:argogdac2parquet"
+crocolaketools = "scripts.main:main"
+download_crocolake = "scripts.download_crocolake:main"
+download_demo_data = "scripts.download_demo_data:main"
+download_glodap = "scripts.download_glodap:main"
+download_oleanderXBT = "scripts.download_oleanderXBT:main"
+download_saildrones = "scripts.download_saildrones:main"
+download_spraygliders = "scripts.download_spraygliders:main"
+download_ioos_gliders = "scripts.download_ioos_gliders:main"
+glodap2parquet = "scripts.glodap2parquet:main"
+merge_crocolake = "scripts.merge_crocolake:main"
+oleanderXBT2parquet = "scripts.oleanderXBT2parquet:main"
+saildrones2parquet = "scripts.saildrones2parquet:main"
+spray2parquet = "scripts.spray2parquet:main"
+spots2parquet = "scripts.spots2parquet:main"
+
+[tool.setuptools.packages.find]
+exclude = ["tests", "tests.*"]
+
+[tool.setuptools.package-data]
+crocolaketools = [
+    "config/datasets.example.yaml",
+    "config/dask_cluster.example.yaml",
+    "config/generate_crocolake_symlinks.sh",
+    "config/resolve_config_dir.sh",
+    "utils/parse_yaml_argo_gdac.sh",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
