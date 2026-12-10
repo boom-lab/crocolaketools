@@ -30,7 +30,7 @@ State uncertainty and blocked validation explicitly.
 - Python package: `crocolaketools/`
 - Converters: `crocolaketools/converter/`
 - Downloaders: `crocolaketools/downloader/`
-- CLI scripts and entry points: `scripts/` and `setup.py`
+- CLI scripts and entry points: `scripts/` and `pyproject.toml`
 - Runtime configuration: `crocolaketools/config/`
 - Tests: `crocolaketools/test/`
 - Developer and agent documentation: `docs/` and `.github/agents/`
@@ -81,7 +81,7 @@ modules.
 - Reuse `Converter` and `Downloader` base behavior instead of duplicating it.
 - Use `DownloaderERDDAP` for ERDDAP catalogue/query workflows.
 - Keep PHY/BGC distinctions and CrocoLake standardized names intact.
-- Add new CLI commands to `setup.py` under `console_scripts`.
+- Add new CLI commands to `pyproject.toml` under `[project.scripts]`.
 - Add corresponding configuration entries to packaged YAML files.
 - Keep raw downloads unmodified unless transformation is explicitly requested.
 - Treat Argo GDAC/index workflows as specialized; do not force them into a

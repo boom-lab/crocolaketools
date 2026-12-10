@@ -132,7 +132,7 @@ Implementation requirements:
 - Create crocolaketools/downloader/downloader<DB>.py.
 - Create scripts/download_<db>.py.
 - Update datasets.yaml with the required downloader settings.
-- Register the CLI entry point in setup.py.
+- Register the CLI entry point in `pyproject.toml` under `[project.scripts]`.
 - Add tests with mocked network/ERDDAP responses.
 - Preserve these existing changes: <DETAILS>.
 - Do not implement conversion behavior unless explicitly requested.
@@ -225,7 +225,7 @@ Implementation requirements:
 - Add EXAMPLEGLIDERS_PHY and EXAMPLEGLIDERS_BGC downloader configuration.
 - Add mocked tests for filtering, variable discovery, URL constraints,
   timestamp-based queueing, empty windows, and failed chunks.
-- Register the CLI entry point in setup.py.
+- Register the CLI entry point in `pyproject.toml` under `[project.scripts]`.
 - Do not add converter changes.
 
 Validation:

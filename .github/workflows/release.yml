@@ -30,14 +30,14 @@ jobs:
           echo "Using ${notes}:"
           cat "$notes"
 
-      # the version is hand-edited in setup.py, so a tag can disagree with it
-      - name: Tag must match setup.py version
+      # the version is hand-edited in pyproject.toml, so a tag can disagree with it
+      - name: Tag must match pyproject.toml version
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          pkg=$(sed -n "s/.*version='\([^']*\)'.*/\1/p" setup.py | head -1)
-          echo "tag=${tag} setup.py=${pkg}"
+          pkg=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          echo "tag=${tag} pyproject.toml=${pkg}"
           if [ "$tag" != "$pkg" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match setup.py version ${pkg}; bump setup.py or retag" >&2
+            echo "::error::tag ${GITHUB_REF_NAME} does not match pyproject.toml version ${pkg}; bump pyproject.toml or retag" >&2
             exit 1
           fi
 

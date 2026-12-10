@@ -248,7 +248,7 @@ The script should:
 - use the configured converter for config mode;
 - shut down the Dask client;
 - include timestamped `__main__` logging;
-- be registered in `setup.py` under `entry_points`.
+- be registered in `pyproject.toml` under `[project.scripts]`.
 
 ## 6. Update configuration
 
