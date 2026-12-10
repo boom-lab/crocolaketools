@@ -41,12 +41,6 @@ def main():
         )
     )
     parser.add_argument(
-        "--config",
-        action="store_true",
-        default=False,
-        help="Use datasets.yaml defaults for server_url, input_path, and other settings.",
-    )
-    parser.add_argument(
         "--sync",
         action="store_true",
         default=False,
@@ -81,11 +75,13 @@ def main():
     )
 
 
+    cfgp.add_config_argument(parser)
     cfgp.add_config_dir_argument(parser)
     args = parser.parse_args()
 
     cfgp.apply_config_dir_argument(args)
 
+    # selects the IOOS_GLIDERS_PHY entry of datasets.yaml; IOOS gliders have PHY only
     config = {"db": "IOOS_GLIDERS", "db_type": "PHY"}
 
     # only pass flags that were explicitly set; don't override datasets.yaml

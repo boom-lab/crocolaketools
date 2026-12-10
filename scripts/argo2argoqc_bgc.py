@@ -61,15 +61,17 @@ def main():
     parser.add_argument('-i', help="Path to bgc Argo parquet database", required=False)
     parser.add_argument('-o', help="Destination path for best-quality bgc Argo parquet database", required=False)
     parser.add_argument('-f', help="Basename for output files", required=False, default="1002_BGC_ARGO-QC-DEV")
-    parser.add_argument('--config', action='store_true', help="Use config files instead of parsing arguments", required=False, default=None)
 
 
+    cfgp.add_config_argument(parser)
     cfgp.add_config_dir_argument(parser)
     args = parser.parse_args()
 
     cfgp.apply_config_dir_argument(args)
+    # paths come from datasets.yaml unless -i is given
+    use_config = cfgp.paths_from_config(parser, args, "-i", ["-o"])
 
-    argo2argoqc_bgc(args.i,args.o,args.f,args.config)
+    argo2argoqc_bgc(args.i,args.o,args.f,use_config)
 
 ##########################################################################
 

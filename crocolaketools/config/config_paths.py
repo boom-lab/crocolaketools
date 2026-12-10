@@ -118,6 +118,38 @@ def add_config_dir_argument(parser) -> None:
         ),
     )
 
+def add_config_argument(parser) -> None:
+    """Add --config to an argparse parser. It is accepted and ignored.
+
+    Paths come from datasets.yaml by default (see paths_from_config); the
+    flag is kept so that commands and jobs which pass it keep working.
+    """
+    parser.add_argument(
+        "--config",
+        action="store_true",
+        help="Ignored, kept for compatibility: paths come from datasets.yaml by default.",
+    )
+
+def paths_from_config(parser, args, input_option: str, path_options=()) -> bool:
+    """Return True if a script should read its paths from datasets.yaml.
+
+    That is the default. Giving input_option (e.g. "-i") makes the script use
+    its command-line paths instead. Giving any of path_options (e.g. "-o")
+    without input_option is an error, rather than being silently ignored.
+    """
+    def given(option):
+        return getattr(args, option.lstrip("-").replace("-", "_")) is not None
+
+    if given(input_option):
+        return False
+    stray = [option for option in path_options if given(option)]
+    if stray:
+        parser.error(
+            f"{', '.join(stray)} requires {input_option}; without {input_option} "
+            f"the paths come from datasets.yaml"
+        )
+    return True
+
 def apply_config_dir_argument(args) -> None:
     """Honour --config-dir, if the parser defined one and the user gave it.
 

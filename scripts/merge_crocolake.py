@@ -130,24 +130,26 @@ def merge_crocolake(db_type,croco_path,outdir,croco_name):
 def main():
     parser = argparse.ArgumentParser(description='Script to merge CrocoLake into one parquet database')
     parser.add_argument('-d', help="CrocoLake type (PHY or BGC)", required=True)
-    parser.add_argument('-i', help="Path to CrocoLake (required without --config)", required=False)
-    parser.add_argument('-o', help="Destination for merged CrocoLake (required without --config)", required=False)
+    parser.add_argument('-i', help="Path to the CrocoLake symlink directory (default: ln_path in datasets.yaml)", required=False)
+    parser.add_argument('-o', help="Destination for merged CrocoLake (required with -i; default: outdir_pq in datasets.yaml)", required=False)
     parser.add_argument('-f', help="Basename for output files", required=False, default="merge_crocolake_out")
-    parser.add_argument('--config', action='store_true', help="Use config files instead of parsing arguments", required=False, default=None)
 
 
+    cfgp.add_config_argument(parser)
     cfgp.add_config_dir_argument(parser)
     args = parser.parse_args()
 
     cfgp.apply_config_dir_argument(args)
 
-    if not args.config and (args.i is None or args.o is None):
-        parser.error("-i and -o are required unless --config is given")
+    # paths come from datasets.yaml unless -i is given
+    use_config = cfgp.paths_from_config(parser, args, "-i", ["-o"])
+    if not use_config and args.o is None:
+        parser.error("-o is required with -i")
 
     if not (args.d.upper() == "PHY" or args.d.upper() == "BGC"):
         raise ValueError("CrocoLake type must be PHY or BGC.")
 
-    if args.config:
+    if use_config:
 
         print("Using configuration from datasets.yaml")
         print("Generating symlinks for CrocoLake data...")
