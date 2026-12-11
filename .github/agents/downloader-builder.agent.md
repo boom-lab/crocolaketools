@@ -59,9 +59,9 @@ Use these repository references directly:
 - ERDDAP catalogue example:
   `downloaderIOOSGliders.py`
 - CLI examples:
-  `scripts/download_glodap.py`, `scripts/download_spraygliders.py`,
-  `scripts/download_saildrones.py`, `scripts/download_oleanderXBT.py`,
-  `scripts/download_ioos_gliders.py`
+  `crocolaketools/scripts/download_glodap.py`, `crocolaketools/scripts/download_spraygliders.py`,
+  `crocolaketools/scripts/download_saildrones.py`, `crocolaketools/scripts/download_oleanderXBT.py`,
+  `crocolaketools/scripts/download_ioos_gliders.py`
 - Configuration:
   `datasets.yaml` (the template `crocolaketools/config/datasets.example.yaml`, and `tests/config/datasets.yaml`)
 - Console registration:
@@ -278,7 +278,7 @@ to increase concurrency without verifying the server's memory behavior.
 
 ## 5. Add the download CLI script
 
-Create `scripts/download_<db>.py` following the closest existing script.
+Create `crocolaketools/scripts/download_<db>.py` following the closest existing script.
 
 The script should:
 
@@ -318,7 +318,7 @@ downloader's constructor contract.
 Register the CLI in `pyproject.toml` under `[project.scripts]`:
 
 ```toml
-download_<db> = "scripts.download_<db>:main"
+download_<db> = "crocolaketools.scripts.download_<db>:main"
 ```
 
 If the repository adds a new package module, ensure
@@ -360,7 +360,7 @@ Run the smallest relevant checks first:
 
 ```bash
 python -m py_compile crocolaketools/downloader/downloader<DB>.py \
-    scripts/download_<db>.py
+    crocolaketools/scripts/download_<db>.py
 git diff --check
 ```
 

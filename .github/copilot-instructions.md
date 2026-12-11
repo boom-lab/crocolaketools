@@ -30,7 +30,7 @@ State uncertainty and blocked validation explicitly.
 - Python package: `crocolaketools/`
 - Converters: `crocolaketools/converter/`
 - Downloaders: `crocolaketools/downloader/`
-- CLI scripts and entry points: `scripts/` and `pyproject.toml`
+- CLI scripts and entry points: `crocolaketools/scripts/` and `pyproject.toml`
 - Runtime configuration: `crocolaketools/config/`
 - Tests: `tests/`
 - Developer and agent documentation: `docs/` and `.github/agents/`
@@ -38,7 +38,7 @@ State uncertainty and blocked validation explicitly.
 
 Before adding code, inspect the closest existing implementation and reuse
 shared base classes, utilities, configuration conventions, and test helpers.
-Keep CLI orchestration in `scripts/`; keep source-specific logic in package
+Keep CLI orchestration in `crocolaketools/scripts/`; keep source-specific logic in package
 modules.
 
 ## Environment and dependencies

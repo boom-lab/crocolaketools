@@ -347,16 +347,16 @@ class TestSprayDownload:
 
 
 class TestCli:
-    """Tests for scripts/download_spraygliders.py."""
+    """Tests for crocolaketools/scripts/download_spraygliders.py."""
 
     def test_select_files_by_name_or_id(self):
-        from scripts.download_spraygliders import select_files
+        from crocolaketools.scripts.download_spraygliders import select_files
         selected, unknown = select_files(["FLEAT.nc", "binnedMabSwot", "nope.nc"])
         assert selected == {"binnedFLEAT": "FLEAT.nc", "binnedMabSwot": "mab_swot.nc"}
         assert unknown == ["nope.nc"]
 
     def test_exit_nonzero_on_failure(self, tmp_path, mock_base_downloader):
-        from scripts import download_spraygliders as cli
+        from crocolaketools.scripts import download_spraygliders as cli
         server = FakeServer({"binnedCORC": listing_csv(("old/", None, None))})
 
         def init(self, *args, **kwargs):
@@ -370,7 +370,7 @@ class TestCli:
         assert exc.value.code == 1
 
     def test_exit_zero_on_success(self, tmp_path, mock_base_downloader):
-        from scripts import download_spraygliders as cli
+        from crocolaketools.scripts import download_spraygliders as cli
         server = FakeServer({"binnedCORC": listing_csv(("CORC.nc", T_NEW, 10))})
         write_local(tmp_path / "CORC.nc", 10, T_NEW)
 

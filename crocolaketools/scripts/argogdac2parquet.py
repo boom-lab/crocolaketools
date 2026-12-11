@@ -144,7 +144,7 @@ def argogdac2parquet():
     cfgp.apply_config_dir_argument(args)
 
     if args.version:
-        version = importlib.metadata.version(__package__)
+        version = importlib.metadata.version('crocolaketools')
         print(f"argo2parquet version: {version}")
         return
 

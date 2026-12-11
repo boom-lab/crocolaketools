@@ -34,7 +34,7 @@ DOWNLOADERS = {
 
 
 def _run_main(monkeypatch, script, func_name, argv):
-    module = importlib.import_module(f"scripts.{script}")
+    module = importlib.import_module(f"crocolaketools.scripts.{script}")
     calls = []
     monkeypatch.setattr(module, func_name,
                         lambda *a, **k: calls.append((a, k)) or ([], []))
@@ -74,7 +74,7 @@ def test_downloader_ignores_config_flag(monkeypatch, script):
 
 
 def _run_argogdac2parquet(monkeypatch, argv):
-    module = importlib.import_module("scripts.argogdac2parquet")
+    module = importlib.import_module("crocolaketools.scripts.argogdac2parquet")
     calls = []
     monkeypatch.setattr(module, "convert_variants", lambda *a: calls.append(a))
     monkeypatch.setenv(cfgp.CONFIG_DIR_ENV_VAR, str(TEST_CONFIG_DIR))

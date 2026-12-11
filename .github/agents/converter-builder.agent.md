@@ -236,7 +236,7 @@ expects a single config dictionary.
 
 ## 5. Add the conversion script
 
-Create `scripts/<db>2parquet.py` following the style of
+Create `crocolaketools/scripts/<db>2parquet.py` following the style of
 `glodap2parquet.py` or `spray2parquet.py`.
 
 The script should:
@@ -321,7 +321,7 @@ Run the smallest useful checks first:
 
 ```bash
 python -m py_compile crocolaketools/converter/converter<DB>.py \
-    scripts/<db>2parquet.py
+    crocolaketools/scripts/<db>2parquet.py
 git diff --check
 ```
 
