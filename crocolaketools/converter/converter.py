@@ -21,6 +21,7 @@ import pyarrow.parquet as pq
 import xarray as xr
 from crocolaketools import db_names,db_params
 from crocolaketools.config import config_paths as cfgp
+from crocolaketools import snapshots
 from crocolaketools.converter import units_conversion
 
 import logging
@@ -133,6 +134,7 @@ class Converter:
             self.outdir_pq = Path("./parquet")
         else:
             self.outdir_pq = Path(outdir_pq)
+        snapshots.check_not_published_link(self.outdir_pq)
         print("Parquet database will be stored at " + str(self.outdir_pq))
 
         if fname_pq is None:
