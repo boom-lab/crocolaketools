@@ -36,8 +36,6 @@ def site(tmp_path, monkeypatch):
                       "in_crocolake": "true"},
         "ARGO-GDAC_PHY": {"db": "ARGO-GDAC", "db_type": "PHY",
                           "outdir_pq": "../db/demo_ARGO_GDAC_PHY/", "in_crocolake": "false"},
-        "MISSING_PHY": {"db": "MISSING", "db_type": "PHY", "outdir_pq": "../db/nope/",
-                        "in_crocolake": "true"},
     })
     for d in ("1101_PHY_GLODAP/current", "SPOTS_PHY", "SPOTS_BGC", "demo_ARGO_GDAC_PHY"):
         (tmp_path / "db" / d).mkdir(parents=True)
@@ -57,7 +55,7 @@ def test_links_point_at_outdir_pq_under_codename_or_basename(site):
 
 def test_only_datasets_with_in_crocolake_true_are_linked(site):
     """ARGO-GDAC_PHY sets it to false; CROCOLAKE_PHY is never linked."""
-    assert set(linked_datasets("PHY")) == {"GLODAP_PHY", "SPOTS_PHY", "MISSING_PHY"}
+    assert set(linked_datasets("PHY")) == {"GLODAP_PHY", "SPOTS_PHY"}
 
 
 @pytest.mark.parametrize("fields, error", [
@@ -102,3 +100,21 @@ def test_ln_path_reached_through_a_symlink_is_kept(site):
     generate_crocolake_symlinks("PHY")
     assert (site / "links").is_symlink()
     assert sorted(p.name for p in snapshot.iterdir()) == ["GLODAP", "SPOTS_PHY"]
+
+
+def test_missing_dataset_raises_and_keeps_the_old_links(site, monkeypatch):
+    (site / "missing").mkdir()
+    cfg = _config_dir(site / "missing", {
+        "GLODAP_PHY": {"db": "GLODAP", "db_type": "PHY",
+                       "outdir_pq": f"{site}/db/1101_PHY_GLODAP/current/",
+                       "db_codename": "GLODAP", "in_crocolake": "true"},
+        "MISSING_PHY": {"db": "MISSING", "db_type": "PHY",
+                        "outdir_pq": f"{site}/db/nope/", "in_crocolake": "true"},
+    })
+    monkeypatch.setenv(cfgp.CONFIG_DIR_ENV_VAR, str(cfg))
+    ln_path = site / "missing" / "links"
+    ln_path.mkdir(parents=True)
+    (ln_path / "OLD").symlink_to(site / "db" / "SPOTS_PHY")
+    with pytest.raises(FileNotFoundError, match="MISSING_PHY"):
+        generate_crocolake_symlinks("PHY")
+    assert [p.name for p in ln_path.iterdir()] == ["OLD"]
