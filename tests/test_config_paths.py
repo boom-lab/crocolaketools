@@ -7,6 +7,7 @@
 ## @date Mon 07 Sep 2026
 
 ##########################################################################
+import datetime
 import os
 from pathlib import Path
 
@@ -321,6 +322,60 @@ class TestSuiteIsPinnedToTestConfig:
         resolved = cfgp.get_config_paths_field("GLODAP_PHY", "input_path")
         assert resolved.is_relative_to(fixtures)
         assert resolved.is_dir()
+
+
+class TestRunDate:
+    """${RUN_DATE} in path values, replaced with CROCOLAKE_RUN_DATE."""
+
+    PATH = "/data/1003_PHY_ARGO-QC/snapshots/${RUN_DATE}/"
+
+    def test_placeholder_is_replaced(self, monkeypatch):
+        monkeypatch.setenv(cfgp.RUN_DATE_ENV_VAR, "2026-12-12")
+        assert cfgp.resolve_config_path(self.PATH) == Path(
+            "/data/1003_PHY_ARGO-QC/snapshots/2026-12-12")
+
+    def test_relative_path_is_replaced_then_resolved(self, monkeypatch):
+        monkeypatch.setenv(cfgp.RUN_DATE_ENV_VAR, "2026-12-12")
+        resolved = cfgp.resolve_config_path("out/${RUN_DATE}")
+        assert resolved == cfgp.get_config_path() / "out" / "2026-12-12"
+
+    def test_path_without_placeholder_needs_no_date(self, monkeypatch):
+        monkeypatch.delenv(cfgp.RUN_DATE_ENV_VAR, raising=False)
+        assert cfgp.resolve_config_path("/data/current/") == Path("/data/current")
+
+    @pytest.mark.parametrize("unset", [None, "", "  "])
+    def test_unset_date_is_today_utc(self, monkeypatch, unset):
+        if unset is None:
+            monkeypatch.delenv(cfgp.RUN_DATE_ENV_VAR, raising=False)
+        else:
+            monkeypatch.setenv(cfgp.RUN_DATE_ENV_VAR, unset)
+        before = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        resolved = cfgp.resolve_config_path(self.PATH)
+        after = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        assert resolved.name in (before, after)
+        assert resolved.parent == Path("/data/1003_PHY_ARGO-QC/snapshots")
+
+    @pytest.mark.parametrize("bad", ["20261212", "2026-13-01", "2026-02-30",
+                                     "2026-12-12T00:00", "2026-1-5", "today"])
+    def test_malformed_date_raises(self, monkeypatch, bad):
+        monkeypatch.setenv(cfgp.RUN_DATE_ENV_VAR, bad)
+        with pytest.raises(cfgp.RunDateError, match="YYYY-MM-DD"):
+            cfgp.resolve_config_path(self.PATH)
+
+    def test_unknown_placeholder_raises(self, monkeypatch):
+        monkeypatch.setenv(cfgp.RUN_DATE_ENV_VAR, "2026-12-12")
+        with pytest.raises(ValueError, match=r"\$\{RUNDATE\}"):
+            cfgp.resolve_config_path("/data/snapshots/${RUNDATE}/")
+
+    def test_field_from_datasets_yaml_is_expanded(self, monkeypatch, tmp_path):
+        """get_config_paths_field() goes through the same expansion."""
+        (tmp_path / "datasets.yaml").write_text(
+            "X_PHY:\n  outdir_pq: /data/x/snapshots/${RUN_DATE}/\n")
+        (tmp_path / "dask_cluster.yaml").write_text("{}\n")
+        monkeypatch.setenv(cfgp.CONFIG_DIR_ENV_VAR, str(tmp_path))
+        monkeypatch.setenv(cfgp.RUN_DATE_ENV_VAR, "2026-12-19")
+        assert cfgp.get_config_paths_field("X_PHY", "outdir_pq") == Path(
+            "/data/x/snapshots/2026-12-19")
 
 
 class TestConfigPathsCluster:

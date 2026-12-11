@@ -12,6 +12,10 @@
 #
 # The directory must contain both datasets.yaml and dask_cluster.yaml.
 # Relative paths resolve against it; absolute paths are used as written.
+# ${RUN_DATE} in a path is replaced with today's date (UTC, YYYY-MM-DD), e.g.
+# outdir_pq: /path/to/1003_PHY_ARGO-QC/snapshots/${RUN_DATE}/ writes each run
+# to its own dated folder. A pipeline whose steps may run on different days can
+# export CROCOLAKE_RUN_DATE=YYYY-MM-DD once, so every step uses the same date.
 # To run against the repository's test fixtures instead, use its tests/config
 # directory.
 #

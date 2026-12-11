@@ -8,8 +8,10 @@
 ## @date Fri 04 Oct 2024
 
 ##########################################################################
+import datetime
 import importlib.resources
 import os
+import re
 from pathlib import Path
 from typing import Any, Optional, Union
 
@@ -23,6 +25,19 @@ CONFIG_DIR_ENV_VAR = "CROCOLAKE_CONFIG_DIR"
 #: holding only datasets.yaml would leave the cluster sizing to come from
 #: somewhere else, which is never what the author of either file intended.
 REQUIRED_CONFIG_FILES = ("datasets.yaml", "dask_cluster.yaml")
+
+#: Environment variable holding the run date, YYYY-MM-DD. Optional: unset, the
+#: run date is today's date (UTC). A pipeline that submits several jobs sets it
+#: once, so every job of the run uses the same date, even when the run crosses
+#: midnight.
+RUN_DATE_ENV_VAR = "CROCOLAKE_RUN_DATE"
+
+#: Placeholder for the run date in path values of datasets.yaml, e.g.
+#: outdir_pq: /data/1003_PHY_ARGO-QC/snapshots/${RUN_DATE}/
+RUN_DATE_PLACEHOLDER = "${RUN_DATE}"
+
+class RunDateError(RuntimeError):
+    """Raised when CROCOLAKE_RUN_DATE is set but is not a YYYY-MM-DD date."""
 
 class ConfigDirError(RuntimeError):
     """Raised when CROCOLAKE_CONFIG_DIR is missing or unusable.
@@ -164,8 +179,43 @@ def apply_config_dir_argument(args) -> None:
             os.path.expanduser(str(config_dir))
         )
 
+def get_run_date() -> str:
+    """Return the run date, YYYY-MM-DD: CROCOLAKE_RUN_DATE if set, else
+    today's date (UTC)."""
+    raw = os.environ.get(RUN_DATE_ENV_VAR, "").strip()
+    if raw == "":
+        return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    try:
+        valid = (re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw) is not None
+                 and datetime.date.fromisoformat(raw).isoformat() == raw)
+    except ValueError:
+        valid = False
+    if not valid:
+        raise RunDateError(
+            f"{RUN_DATE_ENV_VAR} is {raw!r}; it must be a date written YYYY-MM-DD."
+        )
+    return raw
+
+def expand_run_date(value: str) -> str:
+    """Replace ${RUN_DATE} in value with the run date (see get_run_date).
+
+    Any other ${...} is an error: a misspelt placeholder would otherwise become
+    a directory with a literal "${...}" in its name.
+    """
+    if RUN_DATE_PLACEHOLDER in value:
+        value = value.replace(RUN_DATE_PLACEHOLDER, get_run_date())
+    unknown = re.findall(r"\$\{[^}]*\}", value)
+    if unknown:
+        raise ValueError(
+            f"Unknown placeholder {unknown[0]} in path {value!r}; the only one "
+            f"supported is {RUN_DATE_PLACEHOLDER}."
+        )
+    return value
+
 def resolve_config_path(value: Union[str, Path]) -> Path:
     """Resolve a path read from a config file against the config directory.
+
+    ${RUN_DATE} is replaced with the run date first (see expand_run_date).
 
     An absolute value is returned as-is, so a site config can name paths
     outside the package; a relative one is joined to the directory the config
@@ -175,7 +225,7 @@ def resolve_config_path(value: Union[str, Path]) -> Path:
     `current` symlink, and dereferencing it would record whichever snapshot it
     points at today.
     """
-    path = Path(value)
+    path = Path(expand_run_date(str(value)))
     if not path.is_absolute():
         path = get_config_path() / path
     return Path(os.path.abspath(path))
