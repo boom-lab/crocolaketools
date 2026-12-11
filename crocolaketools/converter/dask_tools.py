@@ -25,6 +25,7 @@ warnings.simplefilter(action="ignore", category=pd.errors.PerformanceWarning)
 from pprint import pprint
 from dask.distributed import print
 from crocolaketools import db_params
+from crocolaketools.schemas import argo_schema_path
 
 # import argopy requires some workaround to import erddapy because of versions
 # mismatch
@@ -47,14 +48,15 @@ class daskTools():
     # Constructors/Destructors                                           #
     # ------------------------------------------------------------------ #
 
-    def __init__(self, db_type=None, out_dir=None, flist=None, schema_path="../schemas", chunk=None):
+    def __init__(self, db_type=None, out_dir=None, flist=None, schema_path=None, chunk=None):
         """Constructor
 
         Arguments:
         db_type     -- "PHY" for physical Argo, "BGC" for biogeochemical Argo
         out_dir     -- destination directory for the converted database
         flist       -- list of paths to Argo files to be converted
-        schema_path -- path to ArgoPHY_schema.metadata and ArgoBGC_schema.metadata
+        schema_path -- path to the Argo<db_type>_schema.metadata file
+                       (default: the packaged one, crocolaketools/schemas/)
         chunk       -- number of files processed at a time by dask
         """
 
@@ -81,7 +83,7 @@ class daskTools():
             self.chunk = chunk
 
         if schema_path is None:
-            self.schema_path = Path("../schemas") / ("Argo" + self.db_type + "_schema.metadata")
+            self.schema_path = argo_schema_path(self.db_type)
         else:
             self.schema_path = Path(schema_path)
         self.schema = pq.read_schema(self.schema_path)

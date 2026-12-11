@@ -88,6 +88,8 @@ crocolaketools = [
     "config/datasets.example.yaml",
     "config/dask_cluster.example.yaml",
     "utils/parse_yaml_argo_gdac.sh",
+    "schemas/*.metadata",
+    "schemas/*.metadata.json",
 ]
 
 [tool.pytest.ini_options]
