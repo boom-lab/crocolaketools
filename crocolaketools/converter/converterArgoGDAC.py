@@ -10,6 +10,7 @@
 ##########################################################################
 import dask
 import dask.dataframe as dd
+import json
 from dask.distributed import Client
 import numpy as np
 import pandas as pd
@@ -26,6 +27,23 @@ from crocolaketools.converter.generate_schema import generateSchema
 
 #: Files converted at a time when datasets.yaml does not say.
 DEFAULT_CHUNK_SIZE = 1000
+
+#: Written to the parquet output folder after a conversion; lists the Argo
+#: files that could not be read and are missing from the output. The leading
+#: underscore keeps parquet readers from taking it for data.
+FAILED_READS_FILE = "_failed_reads.json"
+
+def write_failed_reads(outdir_parquet, flist, failed):
+    """Write FAILED_READS_FILE to outdir_parquet; return its path."""
+    path = Path(outdir_parquet) / FAILED_READS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "n_files": len(flist),
+        "n_failed": len(failed),
+        "failed": [str(f) for f in failed],
+    }, indent=2) + "\n")
+    print(f"{len(failed)} of {len(flist)} files failed on read; list in {path}")
+    return path
 
 class ConverterArgoGDAC(Converter):
 
@@ -143,7 +161,8 @@ class ConverterArgoGDAC(Converter):
                     chunk = chunk,
                 )
 
-                daskConverter.convert_to_parquet()
+                failed = daskConverter.convert_to_parquet()
+                write_failed_reads(outdir_parquet, flist, failed)
             finally:
                 if close_client:
                     active_client.shutdown()
