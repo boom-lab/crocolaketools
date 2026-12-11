@@ -128,6 +128,25 @@ merge_crocolake -d <var>
 ```
 where you replace `<var>` with `PHY` for the physical version, and with `BGC` for the biogeochemical version. The `datasets.yaml` identifies all the paths where the script will look for the parquet datasets. The script merges them into a unified dataset.
 
+#### Dated snapshots, validation and publishing
+
+For runs that repeat (e.g. weekly), each run can write to its own folder and readers use a `current` link that moves only once a run has passed its checks:
+
+```
+<dataset>/snapshots/<YYYY-MM-DD>/   one folder per run
+<dataset>/current -> snapshots/<YYYY-MM-DD>
+```
+
+Set `outdir_pq: /path/to/<dataset>/snapshots/${RUN_DATE}/` in `datasets.yaml`: `${RUN_DATE}` is today's date (UTC). If the steps of one run can start on different days, export `CROCOLAKE_RUN_DATE=YYYY-MM-DD` once for the run, so every step writes to the same dated folder. After a dataset is converted:
+
+```
+validate_crocolake --dataset <KEY>   # exit status 1 if a check fails; report in <snapshot>/_validation.json
+publish_crocolake --dataset <KEY>    # point <dataset>/current at the snapshot
+manifest_crocolake --dataset <KEY>   # write <snapshot>/_MANIFEST.json
+```
+
+`validate_crocolake` compares the snapshot with the packaged schema and with the previous snapshot (rows, null fractions, value ranges, size; for a `CROCOLAKE_<PHY|BGC>` key, that every dataset with `in_crocolake: true` is in the merged product). `--override CHECK=REASON` accepts a failing check and records the reason. A folder whose `current` is still a directory is converted once with `migrate_crocolake_current to-symlink <dataset>` (and back with `to-directory`); both print what they would do unless given `--apply`. Converters refuse to write through a link into a `snapshots/` folder, such as `current`.
+
 ### Downloading CrocoLake
 
 You can download the most recent version of CrocoLake with:
