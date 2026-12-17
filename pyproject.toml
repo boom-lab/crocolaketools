@@ -80,6 +80,7 @@ oleanderXBT2parquet = "crocolaketools.scripts.oleanderXBT2parquet:main"
 publish_crocolake = "crocolaketools.scripts.publish_crocolake:main"
 saildrones2parquet = "crocolaketools.scripts.saildrones2parquet:main"
 spray2parquet = "crocolaketools.scripts.spray2parquet:main"
+validate_crocolake = "crocolaketools.scripts.validate_crocolake:main"
 spots2parquet = "crocolaketools.scripts.spots2parquet:main"
 
 [tool.setuptools.packages.find]

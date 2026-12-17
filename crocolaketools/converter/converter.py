@@ -29,6 +29,49 @@ logging.getLogger("distributed.shuffle._scheduler_plugin").setLevel(logging.ERRO
 ##########################################################################
 
 
+#: Variables add_derived_variables computes (float32), when add_derived_vars
+#: is set; they are not in the reference schema.
+DERIVED_VARS = ["ABS_SAL_COMPUTED", "CONSERVATIVE_TEMP_COMPUTED", "SIGMA1_COMPUTED"]
+
+def crocolake_reference_schema(db_type, vars_schema="_QC"):
+    """Return the CrocoLake <db_type> schema: every variable a converted dataset
+    may have, with its type. A dataset holds a subset of these columns.
+
+    Arguments:
+    db_type     -- "PHY" or "BGC"
+    vars_schema -- "_QC" (default) or "_ALL"
+    """
+    param = db_params.params["CROCOLAKE_" + db_type + vars_schema].copy()
+
+    fields = []
+    for p in param:
+
+        if p in ["N_PROF","N_LEVELS","CYCLE_NUMBER"]:
+            f = pa.field( p, pa.int32() )
+
+        elif "_QC" in p:
+            f = pa.field( p, pa.uint8() )
+
+        elif p in ["LATITUDE","LONGITUDE"]:
+            f = pa.field( p, pa.float64() )
+
+        elif p in ['JULD','DATE_UPDATE']:
+            f = pa.field( p, pa.from_numpy_dtype(np.dtype("datetime64[ns]") ) )
+
+        elif "DATA_MODE" in p or p=="DB_NAME":
+            f = pa.field( p, pa.string() )  #this should become a dictionary
+                                            #at some point
+
+        elif p=="PLATFORM_NUMBER":
+            f = pa.field( p, pa.string() )
+
+        else:
+            f = pa.field( p, pa.float32() )
+
+        fields.append(f)
+
+    return pa.schema( fields )
+
 class Converter:
 
     """class Converter: methods to generate parquet schemas for different
@@ -375,36 +418,8 @@ class Converter:
         elif not vars_schema == "_ALL":
             raise ValueError("vars_schema must be 'QC' or '_ALL'.")
 
-        param = db_params.params["CROCOLAKE_" + self.db_type + vars_schema].copy()
-
-        self.fields = []
-        for p in param:
-
-            if p in ["N_PROF","N_LEVELS","CYCLE_NUMBER"]:
-                f = pa.field( p, pa.int32() )
-
-            elif "_QC" in p:
-                f = pa.field( p, pa.uint8() )
-
-            elif p in ["LATITUDE","LONGITUDE"]:
-                f = pa.field( p, pa.float64() )
-
-            elif p in ['JULD','DATE_UPDATE']:
-                f = pa.field( p, pa.from_numpy_dtype(np.dtype("datetime64[ns]") ) )
-
-            elif "DATA_MODE" in p or p=="DB_NAME":
-                f = pa.field( p, pa.string() )  #this should become a dictionary
-                                                #at some point
-
-            elif p=="PLATFORM_NUMBER":
-                f = pa.field( p, pa.string() )
-
-            else:
-                f = pa.field( p, pa.float32() )
-
-            self.fields.append(f)
-
-        self.reference_schema = pa.schema( self.fields )
+        self.reference_schema = crocolake_reference_schema(self.db_type, vars_schema)
+        self.fields = list(self.reference_schema)
         self.reference_schema_name = "CROCOLAKE_"+ self.db_type  + vars_schema + "_schema.metadata"
 
 #------------------------------------------------------------------------------#
@@ -717,7 +732,7 @@ class Converter:
         meta = {}
         meta = {col: ddf.dtypes[col] for col in ddf.columns}
 
-        for col in ["ABS_SAL_COMPUTED","CONSERVATIVE_TEMP_COMPUTED","SIGMA1_COMPUTED"]:
+        for col in DERIVED_VARS:
             if col not in ddf.columns:
                 meta[col] = "float32[pyarrow]"
 
