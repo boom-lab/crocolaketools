@@ -64,7 +64,7 @@ jobs:
           python -m build
 
       # Jobs call the shell layer by path, so it must be in the artifact
-      - name: Wheel ships the config templates and shell scripts
+      - name: Wheel ships the config templates, schemas and shell scripts
         shell: bash -l {0}
         run: |
           python - <<'PY'
@@ -74,13 +74,17 @@ jobs:
               "crocolaketools/config/datasets.example.yaml",
               "crocolaketools/config/dask_cluster.example.yaml",
               "crocolaketools/utils/parse_yaml_argo_gdac.sh",
+              "crocolaketools/schemas/ArgoPHY_schema.metadata",
+              "crocolaketools/schemas/ArgoBGC_schema.metadata",
+              "crocolaketools/scripts/main.py",
           ]
           missing = [r for r in required if r not in names]
-          forbidden = [n for n in names if n.startswith("tests/")]
+          # a top-level scripts/ package would clash with other installs
+          forbidden = [n for n in names if n.startswith(("tests/", "scripts/"))]
           loadable = [n for n in names
                       if n.endswith(("config/datasets.yaml", "config/dask_cluster.yaml"))]
           for label, bad in (("missing", missing),
-                             ("tests/ must not ship", forbidden),
+                             ("tests/ and scripts/ must not ship", forbidden),
                              ("loadable config must not ship", loadable)):
               if bad:
                   print(f"::error::{label}: {bad}")

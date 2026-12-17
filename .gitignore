@@ -6,8 +6,8 @@ __pycache__/
 # virtual env and local data
 venv/
 crocolaketools/demo/
-scripts/data/
-scripts/schemas/
+crocolaketools/scripts/data/
+crocolaketools/scripts/schemas/
 tests/fixtures/parquet/
 tests/fixtures/demo_tmp_*/
 # outdir_schema is relative to the config dir, so generated schemas land there

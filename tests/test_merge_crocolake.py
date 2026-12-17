@@ -1,4 +1,4 @@
-"""Tests for scripts/merge_crocolake.py.
+"""Tests for crocolaketools/scripts/merge_crocolake.py.
 
 The Loader and the dask Client are replaced with stand-ins so no database or
 cluster is needed. The stand-in Loader concatenates db_rootpath with a string,
@@ -19,7 +19,7 @@ import pytest
 from crocolaketools.config import config_paths as cfgp
 
 REPO = Path(__file__).resolve().parents[1]
-SCRIPT = REPO / "scripts" / "merge_crocolake.py"
+SCRIPT = REPO / "crocolaketools" / "scripts" / "merge_crocolake.py"
 TEST_CONFIG_DIR = REPO / "tests" / "config"
 
 

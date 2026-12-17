@@ -6,7 +6,7 @@
 # all-NaT chunk and on a file with UTF-8 bytes in an ASCII attribute, for
 # read_to_df on the old and the product 4.0 layouts, for DATE_UPDATE, and
 # for the tmp_path
-# cleanup in scripts/spray2parquet.py.
+# cleanup in crocolaketools/scripts/spray2parquet.py.
 #
 ##########################################################################
 import threading
@@ -24,7 +24,7 @@ from crocolaketools.converter.converterSprayGliders import (
     ConverterSprayGliders,
     repair_str_attrs,
 )
-import scripts.spray2parquet as s2p
+import crocolaketools.scripts.spray2parquet as s2p
 ##########################################################################
 
 TIME_ATTRS = {
@@ -301,7 +301,7 @@ class TestDateUpdateOffset:
 
 
 class TestConvertDbTypeCleanup:
-    """scripts/spray2parquet.py _convert_db_type removes the tmp_path it
+    """crocolaketools/scripts/spray2parquet.py _convert_db_type removes the tmp_path it
     created when a step fails."""
 
     def run(self, converter):

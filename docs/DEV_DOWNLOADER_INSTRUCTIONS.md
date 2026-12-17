@@ -130,7 +130,7 @@ Source and selection:
 
 Implementation requirements:
 - Create crocolaketools/downloader/downloader<DB>.py.
-- Create scripts/download_<db>.py.
+- Create crocolaketools/scripts/download_<db>.py.
 - Update datasets.yaml with the required downloader settings.
 - Register the CLI entry point in `pyproject.toml` under `[project.scripts]`.
 - Add tests with mocked network/ERDDAP responses.

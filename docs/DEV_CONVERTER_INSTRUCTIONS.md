@@ -115,7 +115,7 @@ Documentation findings:
 - Coordinate behavior within a profile: <DETAILS>
 
 Implementation requirements:
-- Add <SCRIPT NAME> in scripts/.
+- Add <SCRIPT NAME> in crocolaketools/scripts/.
 - Update db_names.py and db_params.py.
 - Update datasets.yaml and dask_cluster.yaml.
 - Set in_crocolake in datasets.yaml so crocolake_symlinks.py links the outputs (or not).
@@ -161,7 +161,7 @@ Documentation findings:
 - Coordinates and times may vary slightly between samples in a moving cast.
 
 Implementation requirements:
-- Add scripts/spots2parquet.py.
+- Add crocolaketools/scripts/spots2parquet.py.
 - Complete ConverterSPOTS.
 - Update db_names.py, db_params.py, datasets.yaml, and dask_cluster.yaml.
 - Verify that configured SPOTS PHY/BGC directories are symlinked into CrocoLake.
