@@ -1158,10 +1158,11 @@ class TestConverterArgoGDACCluster:
                 calls["chunk"] = kw["chunk"]
 
             def convert_to_parquet(self):
-                pass
+                return []
 
         monkeypatch.setattr(mod, "Client", FakeClient)
         monkeypatch.setattr(mod, "daskTools", FakeDaskTools)
+        monkeypatch.setattr(mod, "write_failed_reads", lambda *args: None)
         monkeypatch.setattr(mod, "generateSchema",
                             lambda outdir, db: type("S", (), {"schema_fname": Path(outdir) / "s"})())
         mod.ConverterArgoGDAC.convert_dask_tools(
@@ -1206,7 +1207,7 @@ class TestConverterArgoGDACCluster:
                 pass
 
             def convert_to_parquet(self):
-                pass
+                return []
 
         monkeypatch.setattr(mod, "daskTools", FakeDaskTools)
         monkeypatch.setattr(mod, "Client", lambda **kw: type("C", (), {"shutdown": lambda s: None})())

@@ -92,7 +92,10 @@ class daskTools():
         self.__assign_vars()
         self.VARS = sorted(self.VARS)
 
-        self.failed_reads = [-1] * len(flist)
+        # read status of each converted file (1 read, 0 failed), filled by
+        # convert_to_parquet in the order of the files it converted
+        self.failed_reads = []
+        self.failed_list = []
 
         pass
 
@@ -103,7 +106,7 @@ class daskTools():
 #------------------------------------------------------------------------------#
 ## Delayed function to read an Argo profile into a dataframe with a prescribed
 ## schema
-    @dask.delayed(nout=1)
+    @dask.delayed(nout=2)
     def read_argo(self,argo_file):
         """ Read Argo file into dataframe
 
@@ -111,7 +114,8 @@ class daskTools():
         argo_file -- path to file
 
         Returns:
-        df -- dataframe
+        df     -- dataframe
+        okflag -- 1 if the file was read, 0 if it failed
 
         Exceptions:
         if the Argo file cannot be read, the file name is printed to screen
@@ -156,7 +160,7 @@ class daskTools():
         # enforcing dtypes otherwise to_parquet() gives error when appending
         df = df.astype(self.pd_dict)
 
-        return df
+        return df, okflag
 
 #------------------------------------------------------------------------------#
 ## Performs conversion
@@ -168,6 +172,10 @@ class daskTools():
         flist    -- list of paths to files to convert
         out_dir   -- output directory for the parquet database
         chunk    -- number of files processed at a time
+
+        Returns:
+        failed_list -- files that could not be read; they are missing from the
+                       output (also stored in self.failed_list)
         """
 
         if flist is None:
@@ -177,15 +185,20 @@ class daskTools():
         if chunk is None:
             chunk = self.chunk
 
+        self.failed_reads = []
+        self.failed_list = []
+
         for j in range( int(np.ceil(len(flist)/chunk)) ):
             initchunk = j*chunk
             endchunk = (j+1)*chunk
             if endchunk > len(flist):
                 endchunk = len(flist)
 
-            df = [ self.read_argo(file) for file in flist[initchunk:endchunk] ]
+            chunk_files = flist[initchunk:endchunk]
+            reads = [ self.read_argo(file) for file in chunk_files ]
+            okflags = [ okflag for _, okflag in reads ]
 
-            df = dd.from_delayed(df) # creating unique df from list of df
+            df = dd.from_delayed([ df for df, _ in reads ]) # creating unique df from list of df
 
             df = df.repartition(partition_size="300MB")
 
@@ -197,7 +210,7 @@ class daskTools():
                 append_db = True # append to pre-existing partition
             overwrite_db = not append_db
 
-            df.to_parquet(
+            write = df.to_parquet(
                 out_dir,
                 engine="pyarrow",
                 name_function = name_function,
@@ -205,27 +218,35 @@ class daskTools():
                 write_metadata_file = True,
                 write_index=False,
                 schema = self.schema,
-                overwrite = overwrite_db
+                overwrite = overwrite_db,
+                compute = False
+            )
+
+            # one compute for the write and the read flags, so that each file
+            # is read once
+            _, *chunk_okflags = dask.compute(write, *okflags)
+            self.failed_reads.extend(chunk_okflags)
+            self.failed_list.extend(
+                f for f, ok in zip(chunk_files, chunk_okflags) if ok != 1
             )
 
             print()
 
         print("stored.")
+        self.failed_files()
+
+        return self.failed_list
 
 #------------------------------------------------------------------------------#
 ## Finalize compute of failed files
     def failed_files(self):
-        """ Trigger dask compute of failed files"""
+        """Print the files that failed on read in the last conversion"""
 
-        okflags = dask.compute(*self.failed_reads) #needs unpacked list of delayed objects
+        n_files = len(self.failed_reads)
+        failed_percentage = len(self.failed_list)/n_files*100 if n_files else 0.0
 
-        # find the files that failed on reads or never communicated if read was
-        # succesfull
-        self.failed_list = [file for idx, file in enumerate(self.flist) if okflags[idx]!=1]
-
-        failed_percentage = len(self.failed_list)/len(self.flist)*100
-
-        print("The following files failed on read and were not converted (" + str(failed_percentage) + "%):")
+        print(f"{len(self.failed_list)} of {n_files} files failed on read and "
+              f"were not converted ({failed_percentage:.3f}%):")
         pprint(self.failed_list)
 
 #------------------------------------------------------------------------------#
