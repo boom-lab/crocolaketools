@@ -44,7 +44,7 @@ from crocolaketools.converter.generate_schema import generateSchema
 from tests.golden_registry import GOLDEN_REGISTRY
 
 GOLDEN_DIR = Path(__file__).parent / "golden"
-REPO_SCHEMAS_DIR = Path(__file__).parent.parent / "schemas"
+REPO_SCHEMAS_DIR = Path(__file__).parent.parent / "crocolaketools" / "schemas"
 GDAC_DAC_DIR = Path(__file__).parent / "fixtures" / "demo_ARGO_GDAC" / "GDAC" / "dac"
 
 
@@ -213,10 +213,10 @@ def test_golden_schema(db_type, tmp_path, request):
     assert committed_path.exists(), f"{committed_path} does not exist."
     committed_columns = _schema_columns(pq.read_schema(committed_path))
     assert committed_columns == expected_columns, (
-        f"schemas/Argo{db_type}_schema.metadata (the file ConverterArgoGDAC actually reads) "
+        f"crocolaketools/schemas/Argo{db_type}_schema.metadata (the packaged schema) "
         f"does not match the golden baseline in {summary_path}. It looks like db_params.py's "
         f"Argo{db_type} variable list changed but the committed schema file was never "
-        "regenerated -- run generateSchema(outdir='schemas/', db=...) and commit the result."
+        "regenerated -- run generateSchema(outdir='crocolaketools/schemas/', db=...) and commit the result."
     )
 
 
