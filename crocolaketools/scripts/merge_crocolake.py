@@ -16,6 +16,7 @@ from pathlib import Path
 from crocolaketools.loader.loader import Loader
 from dask.distributed import Client
 
+from crocolaketools import snapshots
 from crocolaketools.config import config_paths as cfgp
 from crocolaketools.config.crocolake_symlinks import generate_crocolake_symlinks
 ##########################################################################
@@ -162,6 +163,8 @@ def main():
         args.i = cfgp.get_config_paths_field(db_key, "ln_path")
         args.o = cfgp.get_config_paths_field(db_key, "outdir_pq")
         args.f = cfgp.get_config_paths_db_dict(db_key)["fname_pq"]
+
+    snapshots.check_not_published_link(args.o)
 
     # Configure logging
     configure_logging(get_log_file(args.o, args.f))

@@ -22,6 +22,7 @@ from crocolaketools import db_params
 from crocolaketools.converter.converter import Converter
 from crocolaketools.converter.dask_tools import daskTools
 from crocolaketools.config import config_paths as cfgp
+from crocolaketools import snapshots
 from crocolaketools.converter.generate_schema import generateSchema
 ##########################################################################
 
@@ -103,6 +104,8 @@ class ConverterArgoGDAC(Converter):
         chunk_size     -- files converted at a time
                           (default: chunk_size in datasets.yaml, else 1000)
         """
+
+        snapshots.check_not_published_link(outdir_parquet)
 
         flist_phy = flists[0]
         flist_bgc = flists[1]
