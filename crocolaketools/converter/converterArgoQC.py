@@ -83,6 +83,7 @@ class ConverterArgoQC(Converter):
         print("update_cols...")
         ddf = self.update_cols(ddf)
         print("updated.")
+        ddf = self.add_dmqc(ddf)
         self.generate_schema(ddf.columns.to_list())
 
         return ddf

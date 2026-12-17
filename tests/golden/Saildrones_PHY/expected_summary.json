@@ -28,6 +28,12 @@
       "min": 0.5,
       "n_null": 0
     },
+    "DMQC": {
+      "dtype": "uint8[pyarrow]",
+      "max": 0.0,
+      "min": 0.0,
+      "n_null": 0
+    },
     "JULD": {
       "dtype": "timestamp[ns][pyarrow]",
       "n_null": 0

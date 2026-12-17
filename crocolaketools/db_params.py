@@ -31,6 +31,7 @@ params = {}
 # Argo dictionaries later in file)
 #
 params["CROCOLAKE_PHY_QC"] = [
+    'DMQC',
     'DB_NAME',
     'PLATFORM_NUMBER',
     'CYCLE_NUMBER',
@@ -79,6 +80,7 @@ params["CROCOLAKE_PHY_ALL"] = [
 ]
 
 params["CROCOLAKE_BGC_QC"] = [
+    'DMQC',
     'DB_NAME',
     'PLATFORM_NUMBER',
     'CYCLE_NUMBER',
