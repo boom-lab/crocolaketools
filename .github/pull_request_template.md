@@ -6,6 +6,14 @@ Please include a summary of the changes and the related issue. Please also inclu
 
 Fixes # (issue).
 
+### AI note
+
+- made by:
+  - [ ] made by human
+  - [ ] LLM (name the model):
+- reviewed by human:
+  - [ ] (GitHub username)
+
 ### Type of change
 
 - [ ] Bug fix (non-breaking change which fixes an issue)
