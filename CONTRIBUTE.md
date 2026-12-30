@@ -21,6 +21,8 @@ CrocoLakeTools is a Python package designed to generate CrocoLake, a database of
 
 ## How to Contribute
 
+Because of the rise in bot generated interactions, contributions that were not previously discussed with the CrocoLake team will never be considered. We recommend reaching out to whoever you know from the team first to discuss an idea.
+
 Note that in December 2026 we moved to [GitHub workflow](https://docs.github.com/en/get-started/using-github/github-flow) (from git workflow). In other words, please open PRs to merge into `main` (`develop` is retired)
 
 To contribute to CrocoLakeTools, please follow these steps:
