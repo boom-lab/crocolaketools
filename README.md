@@ -120,6 +120,19 @@ argo2argoqc_bgc
 ```
 for the physical and biogeochemical dataset, respectively.
 
+#### Delayed-mode compatibility
+
+Standardized PHY and BGC rows include a binary `DMQC` column. A value of
+`1` means that at least one QC-tracked measurement is present and every
+present, QC-tracked measurement has mode `D` and flag 1 or 2. Per-variable
+modes take precedence over the profile mode. Missing measurements are ignored.
+Missing or out-of-range coordinates and negative practical salinity veto
+compatibility. A value of `0` also covers sources without delayed-mode
+evidence, so it does not by itself indicate a bad observation.
+
+These checks leave original measurements and individual QC flags intact.
+Raw GDAC intermediate files keep their existing schemas.
+
 #### Building CrocoLake
 
 Once you have two or more dataset in the parquet version, run:

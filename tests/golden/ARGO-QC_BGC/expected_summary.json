@@ -180,6 +180,12 @@
       "dtype": "string",
       "n_null": 0
     },
+    "DMQC": {
+      "dtype": "uint8[pyarrow]",
+      "max": 1.0,
+      "min": 0.0,
+      "n_null": 0
+    },
     "DOWNWELLING_PAR": {
       "dtype": "float[pyarrow]",
       "n_null": 177

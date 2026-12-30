@@ -76,6 +76,12 @@
       "min": 0.5,
       "n_null": 0
     },
+    "DMQC": {
+      "dtype": "uint8[pyarrow]",
+      "max": 0.0,
+      "min": 0.0,
+      "n_null": 0
+    },
     "DOXY": {
       "dtype": "double[pyarrow]",
       "max": 208.62741088867188,

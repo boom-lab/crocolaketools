@@ -381,7 +381,7 @@ class Converter:
             if p in ["N_PROF","N_LEVELS","CYCLE_NUMBER"]:
                 f = pa.field( p, pa.int32() )
 
-            elif "_QC" in p:
+            elif "_QC" in p or p == "DMQC":
                 f = pa.field( p, pa.uint8() )
 
             elif p in ["LATITUDE","LONGITUDE"]:
@@ -487,7 +487,35 @@ class Converter:
         return df
 
 #------------------------------------------------------------------------------#
-## Convert parquet schema to pandas
+## Flag delayed-mode compatibility
+    @staticmethod
+    def add_dmqc(data):
+        """Mark delayed-mode-compatible rows, never promoting unverified data."""
+        if isinstance(data, dd.DataFrame):
+            meta = data._meta.assign(DMQC=pd.Series(dtype="uint8[pyarrow]"))
+            return data.map_partitions(Converter.add_dmqc, meta=meta)
+
+        valid = data["LATITUDE"].between(-90, 90) & data["LONGITUDE"].between(-180, 180)
+        if "PSAL" in data:
+            valid &= data["PSAL"].isna() | (data["PSAL"] >= 0)
+
+        # PHY may provide a single mode. For BGC every observed parameter
+        # needs delayed-mode evidence. Ignore absent measurements.
+        observed = pd.Series(False, index=data.index)
+        for column in data:
+            if not column.endswith("_QC"):
+                continue
+            name = column[:-3]
+            if name not in data or name in ("POSITION", "JULD"):
+                continue
+            present = data[name].notna()
+            observed |= present
+            mode = data.get(name + "_DATA_MODE", data.get("DATA_MODE"))
+            delayed = mode.eq("D").fillna(False) if mode is not None else False
+            valid &= ~present | (delayed & data[column].isin([1, 2]))
+
+        return data.assign(DMQC=(valid & observed).fillna(False).astype("uint8[pyarrow]"))
+
     def standardize_data(self,data):
         """Standardize pandas dataframe to schema consistent across databases
 
@@ -550,6 +578,7 @@ class Converter:
         # wrap LONGITUDE in -180,+180 range
         data = self._wrap_longitude(data)
 
+        data = self.add_dmqc(data)
         self.generate_schema(data.columns.to_list())
 
         data = data.astype(self.schema_pd)
